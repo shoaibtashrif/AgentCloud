@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agent Templates - Multi-Agent Platform</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            min-height: 100vh; padding: 20px;
+        }
+        .container {
+            max-width: 1400px; margin: 0 auto;
+            background: white; border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1); overflow: hidden;
+        }
+        .header {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white; padding: 30px; text-align: center;
+        }
+        .header h1 { font-size: 2.5rem; margin-bottom: 10px; }
+        .back-link {
+            display: inline-block; margin-bottom: 20px;
+            color: white; text-decoration: none;
+            padding: 8px 16px; border-radius: 8px;
+            background: rgba(255,255,255,0.2);
+        }
+        .content { padding: 30px; }
+        .templates-grid {
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 25px; margin-top: 30px;
+        }
+        .template-card {
+            background: white; border: 2px solid #e0e0e0;
+            border-radius: 16px; padding: 25px;
+            transition: all 0.3s; cursor: pointer;
+            position: relative; overflow: hidden;
+        }
+        .template-card:hover {
+            border-color: #f5576c;
+            box-shadow: 0 8px 24px rgba(245, 87, 108, 0.2);
+            transform: translateY(-4px);
+        }
+        .template-icon {
+            font-size: 3rem; margin-bottom: 15px;
+        }
+        .template-category {
+            display: inline-block; padding: 4px 12px;
+            background: #f0f0f0; border-radius: 12px;
+            font-size: 0.75rem; font-weight: 600;
+            color: #666; margin-bottom: 10px;
+        }
+        .template-name {
+            font-size: 1.5rem; font-weight: 700;
+            color: #2d3748; margin-bottom: 10px;
+        }
+        .template-description {
+            color: #718096; font-size: 0.95rem;
+            line-height: 1.6; margin-bottom: 20px;
+        }
+        .template-features {
+            margin-top: 15px; padding-top: 15px;
+            border-top: 1px solid #e0e0e0;
+        }
+        .template-features strong {
+            font-size: 0.85rem; color: #4a5568;
+            display: block; margin-bottom: 8px;
+        }
+        .template-features ul {
+            list-style: none; font-size: 0.85rem;
+            color: #718096;
+        }
+        .template-features li:before {
+            content: "✓ "; color: #48bb78;
+            font-weight: bold; margin-right: 6px;
+        }
+        .btn {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ff8e53 100%);
+            color: white; padding: 12px 24px;
+            border: none; border-radius: 12px;
+            font-size: 16px; font-weight: 600;
+            cursor: pointer; transition: all 0.3s;
+            box-shadow: 0 4px 15px rgba(255, 107, 107, 0.4);
+            width: 100%; margin-top: 15px;
+        }
+        .btn:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(255, 107, 107, 0.5); }
+        .modal {
+            display: none; position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.6); z-index: 1000;
+            align-items: center; justify-content: center;
+        }
+        .modal.active { display: flex; }
+        .modal-content {
+            background: white; border-radius: 20px;
+            padding: 30px; max-width: 600px; width: 90%;
+            max-height: 90vh; overflow-y: auto;
+        }
+        .modal-header {
+            display: flex; justify-content: space-between;
+            align-items: center; margin-bottom: 20px;
+        }
+        .modal-header h2 { color: #2d3748; }
+        .close-btn {
+            background: none; border: none;
+            font-size: 2rem; color: #718096;
+            cursor: pointer; line-height: 1;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        .form-group label {
+            display: block; margin-bottom: 8px;
+            font-weight: 600; color: #333;
+        }
+        .form-group input,
+        .form-group textarea {
+            width: 100%; padding: 12px;
+            border: 2px solid #e0e0e0; border-radius: 8px;
+            font-size: 16px; transition: border-color 0.3s;
+        }
+        .form-group input:focus,
+        .form-group textarea:focus {
+            outline: none; border-color: #f5576c;
+        }
+        .form-group textarea {
+            min-height: 120px; resize: vertical;
+        }
+        .alert {
+            padding: 15px; border-radius: 8px; margin-bottom: 20px;
+        }
+        .alert.success { background: #e8f5e9; color: #388e3c; }
+        .alert.error { background: #ffebee; color: #c62828; }
+        .intro-text {
+            color: #718096; font-size: 1.1rem;
+            line-height: 1.7; max-width: 800px;
+            margin: 20px auto; text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <a href="/nettechltdai/dashboard" class="back-link">← Back to Dashboard</a>
+            <h1>🎨 Agent Templates</h1>
+            <p>Choose a pre-built template to quickly create your agent</p>
+        </div>
+        
+        <div class="content">
+            <p class="intro-text">
+                Start with a professionally crafted template, customize the prompt and settings, 
+                and deploy your agent in minutes. All templates include optimized system prompts 
+                and suggested tools for common use cases.
+            </p>
+            
+            <div id="alert-container"></div>
+            
+            <div id="templates-grid" class="templates-grid">
+                <div style="text-align: center; color: #718096;">Loading templates...</div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Create Agent Modal -->
+    <div id="create-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Create Agent from Template</h2>
+                <button class="close-btn" onclick="closeModal()">&times;</button>
+            </div>
+            <form id="create-agent-form">
+                <input type="hidden" id="template_id" name="template_id">
+                <div class="form-group">
+                    <label>Agent Name <span style="color: #f5576c;">*</span></label>
+                    <input type="text" id="agent_name" required placeholder="e.g., My Lead Generation Agent">
+                    <small style="color: #718096;">This will be visible to users</small>
+                </div>
+                <div class="form-group">
+                    <label>Company Name (Optional)</label>
+                    <input type="text" id="company_name" placeholder="Your Company Name">
+                </div>
+                <div class="form-group">
+                    <label>System Prompt</label>
+                    <textarea id="system_prompt" placeholder="Customize the agent's instructions..."></textarea>
+                    <small style="color: #718096;">You can modify the template's prompt or leave as-is</small>
+                </div>
+                <button type="submit" class="btn">✨ Create Agent</button>
+            </form>
+        </div>
+    </div>
+    
+    <script>
+        const API_BASE = window.location.origin + '/nettechltdai';
+        let templates = [];
+        
+        async function loadTemplates() {
+            try {
+                const response = await fetch(`${API_BASE}/api/agent-templates`);
+                templates = await response.json();
+                renderTemplates();
+            } catch (error) {
+                console.error('Error loading templates:', error);
+                document.getElementById('templates-grid').innerHTML = 
+                    '<div class="alert error">Error loading templates. Please refresh the page.</div>';
+            }
+        }
+        
+        function renderTemplates() {
+            const grid = document.getElementById('templates-grid');
+            grid.innerHTML = templates.map(template => `
+                <div class="template-card" onclick="openCreateModal('${template.id}')">
+                    <div class="template-icon">${template.icon}</div>
+                    <div class="template-category">${template.category}</div>
+                    <div class="template-name">${template.name}</div>
+                    <div class="template-description">${template.description}</div>
+                    <div class="template-features">
+                        <strong>Suggested Tools:</strong>
+                        <ul>
+                            ${template.suggested_tools.map(t => `<li>${t}</li>`).join('')}
+                        </ul>
+                    </div>
+                    <button class="btn" onclick="event.stopPropagation(); openCreateModal('${template.id}')">
+                        Use This Template
+                    </button>
+                </div>
+            `).join('');
+        }
+        
+        function openCreateModal(templateId) {
+            const template = templates.find(t => t.id === templateId);
+            if (!template) return;
+            
+            document.getElementById('template_id').value = templateId;
+            document.getElementById('agent_name').value = template.name.replace(' Agent', '') + ' - ' + new Date().getFullYear();
+            document.getElementById('system_prompt').value = template.system_prompt;
+            document.getElementById('create-modal').classList.add('active');
+        }
+        
+        function closeModal() {
+            document.getElementById('create-modal').classList.remove('active');
+        }
+        
+        document.getElementById('create-agent-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const templateId = document.getElementById('template_id').value;
+            const agentName = document.getElementById('agent_name').value;
+            const companyName = document.getElementById('company_name').value;
+            const customPrompt = document.getElementById('system_prompt').value;
+            
+            try {
+                const response = await fetch(`${API_BASE}/api/agents/from-template`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        template_id: templateId,
+                        agent_name: agentName,
+                        company_name: companyName || null,
+                        custom_prompt: customPrompt || null
+                    })
+                });
+                
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.detail || 'Failed to create agent');
+                }
+                
+                const agent = await response.json();
+                showAlert(`Agent "${agent.agent_name}" created successfully! Redirecting...`, 'success');
+                
+                setTimeout(() => {
+                    window.location.href = `/nettechltdai/edit/${agent.id}`;
+                }, 1500);
+            } catch (error) {
+                showAlert('Error: ' + error.message, 'error');
+            }
+        });
+        
+        function showAlert(message, type) {
+            const container = document.getElementById('alert-container');
+            container.innerHTML = `<div class="alert ${type}">${message}</div>`;
+            setTimeout(() => container.innerHTML = '', 5000);
+        }
+        
+        // Close modal on outside click
+        document.getElementById('create-modal').addEventListener('click', (e) => {
+            if (e.target.id === 'create-modal') closeModal();
+        });
+        
+        // Load templates on page load
+        loadTemplates();
+    </script>
+</body>
+</html>
+
+

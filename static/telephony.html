@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Telephony Settings - Multi-Agent Platform</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            min-height: 100vh; padding: 20px;
+        }
+        .container {
+            max-width: 1000px; margin: 0 auto;
+            background: white; border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1); overflow: hidden;
+        }
+        .header {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white; padding: 30px; text-align: center;
+        }
+        .header h1 { font-size: 2.5rem; margin-bottom: 10px; }
+        .back-link {
+            display: inline-block; margin-bottom: 20px;
+            color: white; text-decoration: none;
+            padding: 8px 16px; border-radius: 8px;
+            background: rgba(255,255,255,0.2);
+        }
+        .content { padding: 30px; }
+        .tabs {
+            display: flex; gap: 10px; margin-bottom: 30px;
+            border-bottom: 2px solid #e2e8f0;
+        }
+        .tab {
+            padding: 12px 24px; background: transparent;
+            border: none; border-bottom: 3px solid transparent;
+            cursor: pointer; font-weight: 600; color: #718096;
+            transition: all 0.3s;
+        }
+        .tab.active {
+            color: #f5576c; border-bottom-color: #f5576c;
+        }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        .form-group { margin-bottom: 20px; }
+        .form-group label {
+            display: block; margin-bottom: 8px;
+            font-weight: 600; color: #333;
+        }
+        .form-group input,
+        .form-group select {
+            width: 100%; padding: 12px;
+            border: 2px solid #e0e0e0; border-radius: 8px;
+            font-size: 16px; transition: border-color 0.3s;
+        }
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none; border-color: #f5576c;
+        }
+        .provider-section {
+            background: #f8f9fa; padding: 20px;
+            border-radius: 12px; margin: 20px 0;
+            display: none;
+        }
+        .provider-section.active { display: block; }
+        .btn {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ff8e53 100%);
+            color: white; padding: 12px 24px;
+            border: none; border-radius: 12px;
+            font-size: 16px; font-weight: 600;
+            cursor: pointer; transition: all 0.3s;
+            box-shadow: 0 4px 15px rgba(255, 107, 107, 0.4);
+            width: 100%;
+        }
+        .btn:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(255, 107, 107, 0.5); }
+        .alert {
+            padding: 15px; border-radius: 8px; margin-bottom: 20px;
+        }
+        .alert.success { background: #e8f5e9; color: #388e3c; }
+        .alert.error { background: #ffebee; color: #c62828; }
+        .call-form {
+            background: #f8f9fa; padding: 20px;
+            border-radius: 12px; margin-top: 20px;
+        }
+        .agent-select-group {
+            margin-bottom: 20px;
+        }
+        .phone-input {
+            font-family: monospace; font-size: 18px;
+        }
+        small { color: #718096; display: block; margin-top: 5px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <a href="/nettechltdai/dashboard" class="back-link">← Back to Dashboard</a>
+            <h1>📞 Telephony Settings</h1>
+            <p>Configure phone providers for inbound and outbound calls</p>
+        </div>
+        
+        <div class="content">
+            <div id="alert-container"></div>
+            
+            <div class="tabs">
+                <button class="tab active" onclick="switchTab('config')">⚙️ Configuration</button>
+                <button class="tab" onclick="switchTab('outbound')">📲 Make Outbound Call</button>
+            </div>
+            
+            <!-- Configuration Tab -->
+            <div id="config-tab" class="tab-content active">
+                <h2 style="margin-bottom: 20px;">Telephony Provider Configuration</h2>
+                <form id="telephony-form">
+                    <div class="form-group">
+                        <label>Provider <span style="color: #f5576c;">*</span></label>
+                        <select id="provider" required onchange="showProviderFields()">
+                            <option value="twilio">Twilio</option>
+                            <option value="telnyx">Telnyx</option>
+                            <option value="plivo">Plivo</option>
+                            <option value="exotel">Exotel</option>
+                        </select>
+                        <small>Select your telephony provider. Credentials are securely stored and imported to Ultravox.</small>
+                    </div>
+                    
+                    <!-- Twilio Fields -->
+                    <div id="twilio-section" class="provider-section active">
+                        <h3 style="margin-bottom: 15px;">Twilio Credentials</h3>
+                        <div class="form-group">
+                            <label>Account SID</label>
+                            <input type="text" id="twilio_account_sid" placeholder="ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxx">
+                        </div>
+                        <div class="form-group">
+                            <label>Auth Token</label>
+                            <input type="password" id="twilio_auth_token" placeholder="Your Twilio Auth Token">
+                        </div>
+                    </div>
+                    
+                    <!-- Telnyx Fields -->
+                    <div id="telnyx-section" class="provider-section">
+                        <h3 style="margin-bottom: 15px;">Telnyx Credentials</h3>
+                        <div class="form-group">
+                            <label>Account SID</label>
+                            <input type="text" id="telnyx_account_sid" placeholder="Telnyx Account SID">
+                        </div>
+                        <div class="form-group">
+                            <label>API Key</label>
+                            <input type="password" id="telnyx_api_key" placeholder="Telnyx API Key">
+                        </div>
+                        <div class="form-group">
+                            <label>Public Key (Optional)</label>
+                            <input type="text" id="telnyx_public_key" placeholder="Telnyx Public Key">
+                        </div>
+                        <div class="form-group">
+                            <label>Application SID (Optional)</label>
+                            <input type="text" id="telnyx_application_sid" placeholder="Telnyx Application SID">
+                        </div>
+                    </div>
+                    
+                    <!-- Plivo Fields -->
+                    <div id="plivo-section" class="provider-section">
+                        <h3 style="margin-bottom: 15px;">Plivo Credentials</h3>
+                        <div class="form-group">
+                            <label>Auth ID</label>
+                            <input type="text" id="plivo_auth_id" placeholder="Plivo Auth ID">
+                        </div>
+                        <div class="form-group">
+                            <label>Auth Token</label>
+                            <input type="password" id="plivo_auth_token" placeholder="Plivo Auth Token">
+                        </div>
+                    </div>
+                    
+                    <!-- Exotel Fields -->
+                    <div id="exotel-section" class="provider-section">
+                        <h3 style="margin-bottom: 15px;">Exotel Credentials</h3>
+                        <div class="form-group">
+                            <label>API Key</label>
+                            <input type="text" id="exotel_api_key" placeholder="Exotel API Key">
+                        </div>
+                        <div class="form-group">
+                            <label>API Token</label>
+                            <input type="password" id="exotel_api_token" placeholder="Exotel API Token">
+                        </div>
+                        <div class="form-group">
+                            <label>Subdomain</label>
+                            <input type="text" id="exotel_subdomain" placeholder="your-subdomain">
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>From Phone Number (Outbound Caller ID)</label>
+                        <input type="tel" id="from_phone_number" placeholder="+1234567890" class="phone-input">
+                        <small>E.164 format (e.g., +1234567890). Used for outbound calls.</small>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Inbound Phone Number (Optional)</label>
+                        <input type="tel" id="inbound_phone_number" placeholder="+1234567890" class="phone-input">
+                        <small>Phone number for receiving inbound calls.</small>
+                    </div>
+                    
+                    <button type="submit" class="btn">💾 Save Configuration</button>
+                </form>
+            </div>
+            
+            <!-- Outbound Call Tab -->
+            <div id="outbound-tab" class="tab-content">
+                <h2 style="margin-bottom: 20px;">Make Outbound Call</h2>
+                <div class="call-form">
+                    <form id="outbound-call-form">
+                        <div class="agent-select-group">
+                            <label>Agent <span style="color: #f5576c;">*</span></label>
+                            <select id="call_agent_id" required>
+                                <option value="">Loading agents...</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Phone Number (To) <span style="color: #f5576c;">*</span></label>
+                            <input type="tel" id="call_phone_number" required placeholder="+1234567890" class="phone-input">
+                            <small>E.164 format (e.g., +1234567890)</small>
+                        </div>
+                        <button type="submit" class="btn">📞 Make Call</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        const API_BASE = window.location.origin + '/nettechltdai';
+        
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            event.target.classList.add('active');
+            document.getElementById(tabName + '-tab').classList.add('active');
+            
+            if (tabName === 'outbound') {
+                loadAgents();
+            }
+        }
+        
+        function showProviderFields() {
+            const provider = document.getElementById('provider').value;
+            document.querySelectorAll('.provider-section').forEach(s => s.classList.remove('active'));
+            document.getElementById(provider + '-section').classList.add('active');
+        }
+        
+        async function loadConfig() {
+            try {
+                const response = await fetch(`${API_BASE}/api/telephony/config`);
+                if (response.status === 404) {
+                    // No config yet
+                    return;
+                }
+                const config = await response.json();
+                if (!config) return;
+                
+                document.getElementById('provider').value = config.provider || 'twilio';
+                document.getElementById('twilio_account_sid').value = config.twilio_account_sid || '';
+                document.getElementById('twilio_auth_token').value = config.twilio_auth_token || '';
+                document.getElementById('telnyx_account_sid').value = config.telnyx_account_sid || '';
+                document.getElementById('telnyx_api_key').value = config.telnyx_api_key || '';
+                document.getElementById('telnyx_public_key').value = config.telnyx_public_key || '';
+                document.getElementById('telnyx_application_sid').value = config.telnyx_application_sid || '';
+                document.getElementById('plivo_auth_id').value = config.plivo_auth_id || '';
+                document.getElementById('plivo_auth_token').value = config.plivo_auth_token || '';
+                document.getElementById('exotel_api_key').value = config.exotel_api_key || '';
+                document.getElementById('exotel_api_token').value = config.exotel_api_token || '';
+                document.getElementById('exotel_subdomain').value = config.exotel_subdomain || '';
+                document.getElementById('from_phone_number').value = config.from_phone_number || '';
+                document.getElementById('inbound_phone_number').value = config.inbound_phone_number || '';
+                
+                showProviderFields();
+            } catch (error) {
+                if (error.status === 404) {
+                    // No config yet, that's okay
+                } else {
+                    console.error('Error loading config:', error);
+                }
+            }
+        }
+        
+        document.getElementById('telephony-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const provider = document.getElementById('provider').value;
+            const configData = {
+                provider: provider,
+                twilio_account_sid: document.getElementById('twilio_account_sid').value || null,
+                twilio_auth_token: document.getElementById('twilio_auth_token').value || null,
+                telnyx_account_sid: document.getElementById('telnyx_account_sid').value || null,
+                telnyx_api_key: document.getElementById('telnyx_api_key').value || null,
+                telnyx_public_key: document.getElementById('telnyx_public_key').value || null,
+                telnyx_application_sid: document.getElementById('telnyx_application_sid').value || null,
+                plivo_auth_id: document.getElementById('plivo_auth_id').value || null,
+                plivo_auth_token: document.getElementById('plivo_auth_token').value || null,
+                exotel_api_key: document.getElementById('exotel_api_key').value || null,
+                exotel_api_token: document.getElementById('exotel_api_token').value || null,
+                exotel_subdomain: document.getElementById('exotel_subdomain').value || null,
+                from_phone_number: document.getElementById('from_phone_number').value || null,
+                inbound_phone_number: document.getElementById('inbound_phone_number').value || null,
+                call_creation_allow_all_agents: true
+            };
+            
+            try {
+                const response = await fetch(`${API_BASE}/api/telephony/config`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(configData)
+                });
+                
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.detail || 'Failed to save configuration');
+                }
+                
+                showAlert('✅ Configuration saved! Credentials imported to Ultravox.', 'success');
+            } catch (error) {
+                showAlert('❌ Error: ' + error.message, 'error');
+            }
+        });
+        
+        async function loadAgents() {
+            try {
+                const response = await fetch(`${API_BASE}/api/agents`);
+                const agents = await response.json();
+                const select = document.getElementById('call_agent_id');
+                select.innerHTML = '<option value="">Select an agent...</option>';
+                agents.forEach(agent => {
+                    const option = document.createElement('option');
+                    option.value = agent.id;
+                    option.textContent = agent.agent_name;
+                    select.appendChild(option);
+                });
+            } catch (error) {
+                console.error('Error loading agents:', error);
+            }
+        }
+        
+        document.getElementById('outbound-call-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const agentId = parseInt(document.getElementById('call_agent_id').value);
+            const phoneNumber = document.getElementById('call_phone_number').value;
+            
+            if (!agentId || !phoneNumber) {
+                showAlert('❌ Please fill in all fields', 'error');
+                return;
+            }
+            
+            try {
+                const response = await fetch(`${API_BASE}/api/calls/outbound`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        agent_id: agentId,
+                        phone_number: phoneNumber
+                    })
+                });
+                
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.detail || 'Failed to make call');
+                }
+                
+                const result = await response.json();
+                showAlert(`✅ ${result.message}`, 'success');
+                document.getElementById('call_phone_number').value = '';
+            } catch (error) {
+                showAlert('❌ Error: ' + error.message, 'error');
+            }
+        });
+        
+        function showAlert(message, type) {
+            const container = document.getElementById('alert-container');
+            container.innerHTML = `<div class="alert ${type}">${message}</div>`;
+            setTimeout(() => container.innerHTML = '', 5000);
+        }
+        
+        // Initialize
+        loadConfig();
+    </script>
+</body>
+</html>
+

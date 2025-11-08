@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AGENT_NAME_PLACEHOLDER - AI Agent</title>
+    <script type="module">
+        import { UltravoxSession } from 'https://cdn.skypack.dev/ultravox-client@0.3.6';
+        window.UltravoxSession = UltravoxSession;
+        window.ultravoxLoaded = true;
+    </script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            min-height: 100vh; padding: 0; margin: 0; display: flex; flex-direction: column;
+        }
+        @media (max-width: 768px) {
+            body { padding: 0; }
+            .header { padding: 15px 18px; flex-wrap: wrap; gap: 10px; }
+            .header-title { font-size: 0.95rem; }
+            .mode-toggle { width: 100%; justify-content: center; }
+            .mode-btn { padding: 6px 16px; font-size: 0.85rem; }
+            .chat-container { padding: 16px; }
+            .messages { margin-bottom: 15px; }
+            .message { max-width: 85%; }
+            .input-area { padding: 15px 18px; flex-wrap: wrap; }
+            .input-area input { font-size: 14px; }
+            .voice-container { padding: 30px 16px; }
+            .voice-animation-container { width: 240px; height: 240px; }
+            .listening-rings { width: 240px; height: 240px; }
+            .call-button { width: 80px; height: 80px; font-size: 2rem; }
+            .transcript { padding: 15px; font-size: 0.85rem; }
+        }
+        @media (max-width: 480px) {
+            .header { padding: 12px 15px; }
+            .header-icon { width: 35px; height: 35px; font-size: 1rem; }
+            .header-title { font-size: 0.9rem; }
+            .mode-btn { padding: 5px 12px; font-size: 0.8rem; }
+            .chat-container { padding: 12px; }
+            .message { max-width: 90%; padding: 12px 15px; font-size: 0.9rem; }
+            .input-area { padding: 12px 15px; }
+            .input-area input { padding: 12px 16px; font-size: 14px; }
+            .input-area button { width: 44px; height: 44px; font-size: 18px; }
+            .voice-animation-container { width: 200px; height: 200px; }
+            .listening-rings { width: 200px; height: 200px; }
+            .call-button { width: 70px; height: 70px; font-size: 1.8rem; }
+            .transcript { padding: 12px; font-size: 0.8rem; min-height: 80px; }
+        }
+        .widget-container {
+            max-width: 100%; margin: 0 auto;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            display: flex; flex-direction: column; height: 100vh; overflow: hidden;
+        }
+        .header {
+            background: linear-gradient(135deg, #fff5f7 0%, #ffeef0 100%);
+            color: #2d3748; padding: 20px 24px;
+            display: flex; justify-content: space-between; align-items: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+        .header-left { display: flex; align-items: center; gap: 12px; }
+        .header-icon {
+            width: 40px; height: 40px; border-radius: 12px;
+            background: linear-gradient(135deg, #ff6b6b 0%, #ff8e53 100%);
+            display: flex; align-items: center; justify-content: center;
+            color: white; font-size: 1.2rem;
+        }
+        .header-title { font-size: 1.1rem; font-weight: 700; color: #2d3748; }
+        .mode-toggle {
+            display: flex; gap: 4px; background: rgba(255,255,255,0.9);
+            padding: 4px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        .mode-btn {
+            padding: 8px 20px; border: none; background: transparent;
+            color: #718096; border-radius: 8px; cursor: pointer;
+            transition: all 0.3s; font-weight: 600; font-size: 0.9rem;
+        }
+        .mode-btn:hover { background: rgba(255, 107, 107, 0.1); }
+        .mode-btn.active {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ff8e53 100%);
+            color: white; box-shadow: 0 2px 8px rgba(255, 107, 107, 0.3);
+        }
+        .content {
+            flex: 1; display: flex; flex-direction: column; overflow: hidden;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+        .chat-container {
+            flex: 1; display: flex; flex-direction: column;
+            padding: 24px; overflow: hidden;
+        }
+        .messages {
+            flex: 1; overflow-y: auto; padding: 0; background: transparent;
+            margin-bottom: 20px;
+        }
+        .message {
+            margin-bottom: 16px;
+            animation: slideIn 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(20px) scale(0.95); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .message.user {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ff8e53 100%);
+            color: white; padding: 14px 18px; border-radius: 20px;
+            margin-left: auto; max-width: 75%; text-align: right;
+            border-bottom-right-radius: 6px;
+            box-shadow: 0 4px 15px rgba(255, 107, 107, 0.3);
+        }
+        .message.agent {
+            background: linear-gradient(135deg, #fff5f7 0%, #ffeef0 100%);
+            color: #2d3748; padding: 14px 18px; border-radius: 20px;
+            margin-right: auto; max-width: 75%;
+            border-bottom-left-radius: 6px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+        }
+        .input-area {
+            display: flex; gap: 12px; padding: 20px 24px;
+            background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px);
+            border-top: 1px solid rgba(255,255,255,0.2);
+        }
+        .input-area input {
+            flex: 1; padding: 14px 20px;
+            border: 2px solid rgba(245, 87, 108, 0.2); border-radius: 30px;
+            font-size: 16px; outline: none; background: #fff;
+            transition: all 0.3s; box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+        .input-area input:focus {
+            border-color: #f5576c;
+            box-shadow: 0 4px 15px rgba(245, 87, 108, 0.2);
+            transform: translateY(-2px);
+        }
+        .input-area button {
+            width: 48px; height: 48px; border: none;
+            background: linear-gradient(135deg, #ff6b6b 0%, #ff8e53 100%);
+            color: white; border-radius: 50%; cursor: pointer;
+            font-size: 20px; transition: all 0.3s;
+            box-shadow: 0 4px 15px rgba(255, 107, 107, 0.4);
+            display: flex; align-items: center; justify-content: center;
+        }
+        .input-area button:hover {
+            transform: scale(1.1) translateY(-2px);
+            box-shadow: 0 6px 20px rgba(255, 107, 107, 0.5);
+        }
+        .voice-container {
+            flex: 1; display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            padding: 40px 24px;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+        .voice-status {
+            font-size: 1.1rem; color: rgba(255,255,255,0.9);
+            margin-bottom: 30px; font-weight: 500;
+            display: flex; align-items: center; gap: 8px;
+        }
+        .voice-status::before { content: "🎤"; font-size: 1.2rem; }
+        .voice-animation-container {
+            position: relative; display: flex;
+            align-items: center; justify-content: center;
+            width: 280px; height: 280px; margin-bottom: 30px;
+        }
+        .listening-rings { position: absolute; width: 280px; height: 280px; }
+        .ring {
+            position: absolute; border: 4px solid; border-radius: 50%;
+            opacity: 0; left: 50%; top: 50%;
+            transform: translate(-50%, -50%);
+        }
+        .ring-1 {
+            width: 120px; height: 120px;
+            border-color: rgba(255, 255, 255, 0.6);
+            animation: pulse-ring 2s infinite;
+        }
+        .ring-2 {
+            width: 180px; height: 180px;
+            border-color: rgba(255, 255, 255, 0.5);
+            animation: pulse-ring 2s infinite 0.3s;
+        }
+        .ring-3 {
+            width: 240px; height: 240px;
+            border-color: rgba(255, 255, 255, 0.4);
+            animation: pulse-ring 2s infinite 0.6s;
+        }
+        @keyframes pulse-ring {
+            0% { opacity: 1; transform: translate(-50%, -50%) scale(0.7); }
+            50% { opacity: 0.6; }
+            100% { opacity: 0; transform: translate(-50%, -50%) scale(1.6); }
+        }
+        .speaking-waves {
+            position: absolute; width: 280px; height: 280px;
+            display: flex; align-items: center; justify-content: center; gap: 10px;
+        }
+        .wave {
+            width: 10px; border-radius: 5px;
+            animation: wave-animation 1.2s ease-in-out infinite;
+            background: linear-gradient(180deg, #ffffff 0%, rgba(255,255,255,0.8) 100%);
+        }
+        .wave-1 { height: 50px; animation-delay: 0s; }
+        .wave-2 { height: 70px; animation-delay: 0.15s; }
+        .wave-3 { height: 90px; animation-delay: 0.3s; }
+        .wave-4 { height: 60px; animation-delay: 0.45s; }
+        @keyframes wave-animation {
+            0%, 100% { transform: scaleY(0.4); opacity: 0.6; }
+            50% { transform: scaleY(1.2); opacity: 1; }
+        }
+        .call-button {
+            width: 100px; height: 100px; border-radius: 50%;
+            border: none;
+            background: linear-gradient(135deg, #ff6b6b 0%, #ff8e53 100%);
+            color: white; font-size: 2.5rem; cursor: pointer;
+            transition: all 0.3s; box-shadow: 0 10px 30px rgba(255, 107, 107, 0.4);
+            position: relative; z-index: 10;
+        }
+        .call-button:hover {
+            transform: scale(1.15);
+            box-shadow: 0 15px 40px rgba(255, 107, 107, 0.5);
+        }
+        .call-button.active {
+            background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);
+            animation: pulse 1.5s infinite;
+        }
+        .call-button.listening {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            box-shadow: 0 10px 30px rgba(79, 172, 254, 0.4);
+        }
+        .call-button.speaking {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ff8e53 100%);
+            box-shadow: 0 10px 30px rgba(255, 107, 107, 0.4);
+        }
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+        .transcript {
+            max-width: 600px; margin: 0 auto; padding: 20px;
+            background: rgba(255,255,255,0.1); border-radius: 15px;
+            color: white; font-size: 0.9rem; line-height: 1.6;
+            min-height: 100px; backdrop-filter: blur(10px);
+        }
+        .transcript.loading {
+            display: flex; align-items: center; justify-content: center; gap: 10px;
+        }
+        .loading-spinner {
+            width: 20px; height: 20px; border: 3px solid rgba(255,255,255,0.3);
+            border-top-color: white; border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+    <div class="widget-container">
+        <div class="header">
+            <div class="header-left">
+                <div class="header-icon">💬</div>
+                <div class="header-title" id="modeTitle">Chat Mode</div>
+            </div>
+            <div class="mode-toggle">
+                <button class="mode-btn active" id="chatBtn">Chat</button>
+                <button class="mode-btn" id="voiceBtn">Voice</button>
+            </div>
+        </div>
+        <div class="content">
+            <div class="chat-container" id="chatMode">
+                <div class="messages" id="messages">
+                    <div class="message agent">
+                        <div id="greeting">AGENT_GREETING_PLACEHOLDER</div>
+                    </div>
+                </div>
+                <div class="input-area">
+                    <input type="text" id="chatInput" placeholder="Type your message...">
+                    <button id="sendBtn">✈️</button>
+                </div>
+            </div>
+            <div class="voice-container hidden" id="voiceMode">
+                <div class="voice-status" id="voiceStatus">AI is ready</div>
+                <div class="voice-animation-container">
+                    <div class="listening-rings hidden" id="listeningRings">
+                        <div class="ring ring-1"></div>
+                        <div class="ring ring-2"></div>
+                        <div class="ring ring-3"></div>
+                    </div>
+                    <div class="speaking-waves hidden" id="speakingWaves">
+                        <div class="wave wave-1"></div>
+                        <div class="wave wave-2"></div>
+                        <div class="wave wave-3"></div>
+                        <div class="wave wave-4"></div>
+                    </div>
+                    <button class="call-button" id="callBtn">📞</button>
+                </div>
+                <div class="transcript" id="transcript">
+                    <span>Waiting for conversation...</span>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script>
+        const API_BASE = window.location.origin + '/nettechltdai';
+        const AGENT_SLUG = 'AGENT_SLUG_PLACEHOLDER';
+        let agentId = null;
+        let currentMode = 'chat';
+        let ultravoxSession = null;
+        let isCallActive = false;
+        let conversationHistory = [];
+        
+        async function init() {
+            try {
+                const response = await fetch(`${API_BASE}/api/agents/slug/${AGENT_SLUG}`);
+                const agent = await response.json();
+                agentId = agent.id;
+                document.getElementById('modeTitle').textContent = 'Chat Mode';
+                if (agent.greeting_message) {
+                    document.getElementById('greeting').textContent = agent.greeting_message;
+                }
+            } catch (error) {
+                console.error('Error loading agent:', error);
+            }
+        }
+        
+        function switchMode(mode) {
+            currentMode = mode;
+            document.getElementById('chatBtn').classList.toggle('active', mode === 'chat');
+            document.getElementById('voiceBtn').classList.toggle('active', mode === 'voice');
+            document.getElementById('chatMode').classList.toggle('hidden', mode !== 'chat');
+            document.getElementById('voiceMode').classList.toggle('hidden', mode !== 'voice');
+            document.getElementById('modeTitle').textContent = mode === 'chat' ? 'Chat Mode' : 'Voice Mode';
+        }
+        
+        async function sendChatMessage() {
+            const input = document.getElementById('chatInput');
+            const message = input.value.trim();
+            if (!message || !agentId) return;
+            
+            const userMsg = document.createElement('div');
+            userMsg.className = 'message user';
+            userMsg.textContent = message;
+            document.getElementById('messages').appendChild(userMsg);
+            
+            input.value = '';
+            input.disabled = true;
+            
+            try {
+                const response = await fetch(`${API_BASE}/api/chat`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        agent_id: agentId,
+                        message: message,
+                        history: conversationHistory
+                    })
+                });
+                
+                const data = await response.json();
+                
+                const agentMsg = document.createElement('div');
+                agentMsg.className = 'message agent';
+                agentMsg.textContent = data.response;
+                document.getElementById('messages').appendChild(agentMsg);
+                
+                conversationHistory.push({ message, response: data.response });
+                document.getElementById('messages').scrollTop = document.getElementById('messages').scrollHeight;
+            } catch (error) {
+                console.error('Error:', error);
+            } finally {
+                input.disabled = false;
+                input.focus();
+            }
+        }
+        
+        function handleChatKeyPress(event) {
+            if (event.key === 'Enter') {
+                sendChatMessage();
+            }
+        }
+        
+        async function toggleCall() {
+            if (!isCallActive) {
+                await startCall();
+            } else {
+                await endCall();
+            }
+        }
+        
+        async function startCall() {
+            if (!agentId) {
+                alert('Agent not loaded');
+                return;
+            }
+            
+            try {
+                // Show loading state
+                const transcriptEl = document.getElementById('transcript');
+                transcriptEl.innerHTML = '<div class="loading-spinner"></div><span>Connecting and processing transcript...</span>';
+                transcriptEl.classList.add('loading');
+                
+                const systemPrompt = `SYSTEM_PROMPT_PLACEHOLDER`;
+                const response = await fetch(`${API_BASE}/api/ultravox/call`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        agent_id: agentId,
+                        system_prompt: systemPrompt
+                    })
+                });
+                
+                const data = await response.json();
+                console.log('📞 Ultravox call response:', data);
+                
+                if (!data.joinUrl) {
+                    throw new Error('No joinUrl received from server');
+                }
+                
+                if (!window.UltravoxSession) {
+                    throw new Error('UltravoxSession not loaded. Please refresh the page.');
+                }
+                
+                if (data.joinUrl && window.UltravoxSession) {
+                    console.log('🔗 Creating UltravoxSession');
+                    console.log('🔗 joinUrl:', data.joinUrl);
+                    
+                    // Create UltravoxSession with config (no joinUrl in constructor)
+                    ultravoxSession = new window.UltravoxSession({
+                        experimentalMessages: new Set(["debug"])
+                    });
+                    console.log('✅ UltravoxSession created');
+                    
+                    // Setup event listeners before joining
+                    ultravoxSession.addEventListener('status', (event) => {
+                        const status = event.status || event;
+                        console.log('📞 Status change:', status);
+                        updateVoiceUI(status);
+                    });
+                    
+                    ultravoxSession.addEventListener('transcript', (event) => {
+                        console.log('📝 Transcript event:', event);
+                        updateTranscript(event);
+                    });
+                    
+                    ultravoxSession.addEventListener('message', (event) => {
+                        console.log('💬 Message event:', event);
+                        updateTranscript(event);
+                    });
+                    
+                    ultravoxSession.addEventListener('error', (error) => {
+                        console.error('❌ UltravoxSession error:', error);
+                        alert('Call error: ' + (error.message || error));
+                        endCall();
+                    });
+                    
+                    // Join the call with the joinUrl as parameter
+                    console.log('🔗 Joining call with URL:', data.joinUrl);
+                    await ultravoxSession.joinCall(data.joinUrl);
+                    console.log('✅ Call joined successfully');
+                    isCallActive = true;
+                    document.getElementById('callBtn').classList.add('active');
+                    
+                    // Remove loading state once connected
+                    transcriptEl.innerHTML = '';
+                    transcriptEl.classList.remove('loading');
+                }
+            } catch (error) {
+                console.error('Call error:', error);
+                alert('Error starting call: ' + error.message);
+                const transcriptEl = document.getElementById('transcript');
+                transcriptEl.innerHTML = '<span>Error connecting. Please try again.</span>';
+                transcriptEl.classList.remove('loading');
+            }
+        }
+        
+        async function endCall() {
+            if (ultravoxSession) {
+                await ultravoxSession.leaveCall();
+                ultravoxSession = null;
+            }
+            isCallActive = false;
+            document.getElementById('callBtn').classList.remove('active', 'listening', 'speaking');
+            document.getElementById('listeningRings').classList.add('hidden');
+            document.getElementById('speakingWaves').classList.add('hidden');
+            document.getElementById('voiceStatus').textContent = 'AI is ready';
+            
+            // Show loading while processing final transcript
+            const transcriptEl = document.getElementById('transcript');
+            if (transcriptEl.innerHTML.trim() && !transcriptEl.innerHTML.includes('Processing')) {
+                transcriptEl.innerHTML += '<br><div class="loading-spinner" style="display: inline-block; width: 14px; height: 14px; margin-left: 8px;"></div><span style="margin-left: 8px;">Processing final transcript...</span>';
+            }
+        }
+        
+        function updateVoiceUI(status) {
+            const statusStr = String(status).toLowerCase();
+            const btn = document.getElementById('callBtn');
+            const rings = document.getElementById('listeningRings');
+            const waves = document.getElementById('speakingWaves');
+            const statusEl = document.getElementById('voiceStatus');
+            
+            btn.classList.remove('listening', 'speaking');
+            rings.classList.add('hidden');
+            waves.classList.add('hidden');
+            
+            if (statusStr.includes('listening') || statusStr === 'ready') {
+                btn.classList.add('listening');
+                rings.classList.remove('hidden');
+                statusEl.textContent = 'AI is listening...';
+            } else if (statusStr.includes('speaking')) {
+                btn.classList.add('speaking');
+                waves.classList.remove('hidden');
+                statusEl.textContent = 'AI is speaking...';
+            } else {
+                statusEl.textContent = 'AI is ready';
+            }
+        }
+        
+        function updateTranscript(event) {
+            const transcriptEl = document.getElementById('transcript');
+            
+            // Remove loading state when first transcript arrives
+            if (transcriptEl.classList.contains('loading')) {
+                transcriptEl.classList.remove('loading');
+                if (transcriptEl.innerHTML.includes('loading-spinner')) {
+                    transcriptEl.innerHTML = '';
+                }
+            }
+            
+            let text = '';
+            
+            if (event && event.detail) {
+                const data = event.detail;
+                const speaker = data.speaker || 'Agent';
+                text = `${speaker}: ${data.text || data.content || ''}`;
+            } else if (event && (event.text || event.content)) {
+                const speaker = event.speaker || 'Agent';
+                text = `${speaker}: ${event.text || event.content}`;
+            }
+            
+            if (text && !transcriptEl.innerHTML.includes(text)) {
+                transcriptEl.innerHTML += text + '<br>';
+                transcriptEl.scrollTop = transcriptEl.scrollHeight;
+            }
+        }
+        
+        // Attach event listeners after DOM is ready
+        document.addEventListener('DOMContentLoaded', () => {
+            // Mode toggle buttons
+            document.getElementById('chatBtn').addEventListener('click', () => switchMode('chat'));
+            document.getElementById('voiceBtn').addEventListener('click', () => switchMode('voice'));
+            
+            // Chat input
+            document.getElementById('sendBtn').addEventListener('click', sendChatMessage);
+            document.getElementById('chatInput').addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    sendChatMessage();
+                }
+            });
+            
+            // Voice call button
+            document.getElementById('callBtn').addEventListener('click', toggleCall);
+            
+            // Initialize
+            init();
+        });
+        
+        // Make functions globally available for debugging
+        window.sendChatMessage = sendChatMessage;
+        window.toggleCall = toggleCall;
+        window.switchMode = switchMode;
+    </script>
+</body>
+</html>

@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create Custom Agent - Multi-Agent Platform</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            min-height: 100vh; padding: 20px;
+        }
+        .container {
+            max-width: 900px; margin: 0 auto;
+            background: white; border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1); overflow: hidden;
+        }
+        .header {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white; padding: 30px; text-align: center;
+        }
+        .header h1 { font-size: 2.5rem; margin-bottom: 10px; }
+        .header p { font-size: 1.1rem; opacity: 0.9; }
+        .content { padding: 30px; }
+        .form-group { margin-bottom: 20px; }
+        .form-group label {
+            display: block; margin-bottom: 8px;
+            font-weight: 600; color: #333;
+        }
+        .form-group input,
+        .form-group textarea,
+        .form-group select {
+            width: 100%; padding: 12px;
+            border: 2px solid #e0e0e0; border-radius: 8px;
+            font-size: 16px; transition: border-color 0.3s;
+        }
+        .form-group input:focus,
+        .form-group textarea:focus,
+        .form-group select:focus {
+            outline: none; border-color: #f5576c;
+        }
+        .form-group textarea {
+            min-height: 150px; resize: vertical;
+        }
+        .knowledge-type-selector {
+            display: flex; gap: 10px; margin-bottom: 15px;
+        }
+        .knowledge-type-selector button {
+            flex: 1; padding: 12px; border: 2px solid #e0e0e0;
+            border-radius: 8px; background: white;
+            cursor: pointer; transition: all 0.3s;
+        }
+        .knowledge-type-selector button.active {
+            border-color: #f5576c; background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+        }
+        .knowledge-input {
+            margin-top: 10px;
+        }
+        .file-upload {
+            border: 2px dashed #e0e0e0; border-radius: 8px;
+            padding: 30px; text-align: center; cursor: pointer;
+            transition: all 0.3s;
+        }
+        .file-upload:hover {
+            border-color: #f5576c; background: #f8f9fa;
+        }
+        .btn {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ff8e53 100%);
+            color: white; padding: 14px 28px;
+            border: none; border-radius: 12px;
+            font-size: 16px; font-weight: 600;
+            cursor: pointer; transition: all 0.3s;
+            box-shadow: 0 4px 15px rgba(255, 107, 107, 0.4);
+        }
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(255, 107, 107, 0.5);
+        }
+        .btn:disabled {
+            opacity: 0.5; cursor: not-allowed;
+        }
+        .alert {
+            padding: 15px; border-radius: 8px; margin-bottom: 20px;
+            background: #e3f2fd; color: #1976d2;
+        }
+        .alert.error {
+            background: #ffebee; color: #c62828;
+        }
+        .alert.success {
+            background: #e8f5e9; color: #388e3c;
+        }
+        .tone-selector {
+            display: grid; grid-template-columns: repeat(2, 1fr);
+            gap: 10px; margin-top: 10px;
+        }
+        .tone-option {
+            padding: 12px; border: 2px solid #e0e0e0;
+            border-radius: 8px; cursor: pointer; text-align: center;
+            transition: all 0.3s;
+        }
+        .tone-option:hover {
+            border-color: #f5576c; background: #f8f9fa;
+        }
+        .tone-option.active {
+            border-color: #f5576c;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+        }
+        .back-link {
+            display: inline-block; margin-bottom: 20px;
+            color: white; text-decoration: none;
+            padding: 8px 16px; border-radius: 8px;
+            background: rgba(255,255,255,0.2);
+            transition: background 0.3s;
+        }
+        .back-link:hover {
+            background: rgba(255,255,255,0.3);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <a href="/nettechltdai/dashboard" class="back-link">← Back to Dashboard</a>
+            <h1>🤖 Create Custom Agent</h1>
+            <p>Build your own AI agent with custom prompts and knowledge base</p>
+        </div>
+        
+        <div class="content">
+            <div id="alert-container"></div>
+            
+            <form id="create-agent-form">
+                <div class="form-group">
+                    <label for="agent_name">Agent Name <span style="color: #f5576c;">*</span></label>
+                    <input type="text" id="agent_name" name="agent_name" required
+                           placeholder="e.g., Alex, Sarah, Customer Support Bot">
+                </div>
+                
+                <div class="form-group">
+                    <label for="company_name">Company Name</label>
+                    <input type="text" id="company_name" name="company_name"
+                           placeholder="e.g., Your Company, Clinic, Business">
+                </div>
+                
+                <div class="form-group">
+                    <label for="phone_number">Phone Number (For Inbound Calls)</label>
+                    <input type="tel" id="phone_number" name="phone_number" placeholder="+1234567890" style="font-family: monospace;">
+                    <small style="color: #718096; display: block; margin-top: 5px;">
+                        Assign a phone number to this agent. When someone calls this number, they'll talk to this agent.
+                        Format: E.164 (e.g., +1234567890). Configure telephony provider first in Telephony settings.
+                    </small>
+                </div>
+                
+                <div class="form-group">
+                    <label for="system_prompt">System Prompt <span style="color: #f5576c;">*</span></label>
+                    <textarea id="system_prompt" name="system_prompt" required
+                              placeholder="Define your agent's personality, role, and behavior. Example: 'You are a friendly and helpful customer support agent. Your goal is to assist customers with questions and resolve issues promptly.'"></textarea>
+                    <small style="color: #718096; display: block; margin-top: 5px;">
+                        This prompt defines how your agent behaves and responds to users.
+                    </small>
+                </div>
+                
+                <div class="form-group">
+                    <label for="greeting_message">Greeting Message</label>
+                    <textarea id="greeting_message" name="greeting_message"
+                              placeholder="e.g., Hello! I'm your AI assistant. How can I help you today?"></textarea>
+                    <small style="color: #718096; display: block; margin-top: 5px;">
+                        This message will be shown to users when they first interact with your agent.
+                    </small>
+                </div>
+                
+                <div class="form-group">
+                    <label>Tone</label>
+                    <div class="tone-selector">
+                        <div class="tone-option active" data-tone="friendly" onclick="selectTone('friendly')">
+                            😊 Friendly
+                        </div>
+                        <div class="tone-option" data-tone="professional" onclick="selectTone('professional')">
+                            💼 Professional
+                        </div>
+                        <div class="tone-option" data-tone="casual" onclick="selectTone('casual')">
+                            👋 Casual
+                        </div>
+                        <div class="tone-option" data-tone="formal" onclick="selectTone('formal')">
+                            🎩 Formal
+                        </div>
+                    </div>
+                    <input type="hidden" id="tone" name="tone" value="friendly">
+                </div>
+                
+                <div class="form-group">
+                    <label>Knowledge Base (Optional)</label>
+                    <div class="knowledge-type-selector">
+                        <button type="button" class="active" onclick="selectKnowledgeType('text')">📝 Text</button>
+                        <button type="button" onclick="selectKnowledgeType('file')">📄 File</button>
+                        <button type="button" onclick="selectKnowledgeType('url')">🔗 URL</button>
+                    </div>
+                    
+                    <div id="knowledge-text" class="knowledge-input">
+                        <textarea id="knowledge_base" name="knowledge_base"
+                                  placeholder="Enter information about your company, services, FAQs, etc. The agent will use this to answer questions accurately."></textarea>
+                    </div>
+                    
+                    <div id="knowledge-file" class="knowledge-input" style="display: none;">
+                        <div class="file-upload" onclick="document.getElementById('file-input').click()">
+                            <p>📁 Click to upload or drag & drop a file (.txt, .md, .pdf)</p>
+                            <input type="file" id="file-input" accept=".txt,.md,.pdf" style="display: none;">
+                            <small id="file-name" style="display: block; margin-top: 10px; color: #718096;"></small>
+                        </div>
+                    </div>
+                    
+                    <div id="knowledge-url" class="knowledge-input" style="display: none;">
+                        <input type="url" id="knowledge_url" placeholder="https://example.com/about-us">
+                        <small style="color: #718096; display: block; margin-top: 5px;">
+                            We'll scrape the textual content from this URL.
+                        </small>
+                    </div>
+                    <input type="hidden" id="knowledge_type" name="knowledge_type" value="text">
+                </div>
+                
+                <div class="form-group">
+                    <label>Tools (Optional)</label>
+                    <select id="agent_tools" name="agent_tools" multiple style="min-height: 120px;">
+                        <option value="">Loading tools...</option>
+                    </select>
+                    <small style="color: #718096; display: block; margin-top: 5px;">
+                        Select one or more tools to assign to this agent. Hold Ctrl/Cmd to select multiple.
+                    </small>
+                </div>
+                
+                <button type="submit" class="btn" id="submit-btn">
+                    ✨ Create Agent
+                </button>
+            </form>
+        </div>
+    </div>
+    
+    <script>
+        const API_BASE = window.location.origin + '/nettechltdai';
+        let currentKnowledgeType = 'text';
+        let selectedFile = null;
+        let selectedTone = 'friendly';
+        
+        // Load tools for dropdown (custom + built-in)
+        async function loadTools() {
+            try {
+                const [customRes, builtinRes] = await Promise.all([
+                    fetch(`${API_BASE}/api/tools?is_active=true`),
+                    fetch(`${API_BASE}/api/tools?include_builtin=true&is_active=true`)
+                ]);
+                const customTools = await customRes.json();
+                const allTools = await builtinRes.json();
+                const builtinTools = allTools.filter(t => t.id < 0);
+                
+                const toolSelect = document.getElementById('agent_tools');
+                
+                toolSelect.innerHTML = '';
+                
+                // Add built-in tools section
+                if (builtinTools.length > 0) {
+                    const builtinGroup = document.createElement('optgroup');
+                    builtinGroup.label = '🛠️ Built-in Tools (Ultravox)';
+                    builtinTools.forEach(tool => {
+                        const option = document.createElement('option');
+                        option.value = 'builtin_' + tool.name;
+                        option.textContent = `${tool.name} - ${tool.description.substring(0, 45)}...`;
+                        builtinGroup.appendChild(option);
+                    });
+                    toolSelect.appendChild(builtinGroup);
+                }
+                
+                // Add custom tools section
+                if (customTools.length > 0) {
+                    const customGroup = document.createElement('optgroup');
+                    customGroup.label = '🔧 Custom Tools';
+                    customTools.forEach(tool => {
+                        const option = document.createElement('option');
+                        option.value = tool.id;
+                        option.textContent = `${tool.name} - ${tool.description.substring(0, 45)}...`;
+                        customGroup.appendChild(option);
+                    });
+                    toolSelect.appendChild(customGroup);
+                }
+                
+                if (customTools.length === 0 && builtinTools.length === 0) {
+                    toolSelect.innerHTML = '<option value="">No tools available. Create tools in Tools page.</option>';
+                }
+            } catch (error) {
+                console.error('Error loading tools:', error);
+                document.getElementById('agent_tools').innerHTML = '<option value="">Error loading tools</option>';
+            }
+        }
+        
+        // Load tools on page load
+        loadTools();
+        
+        function selectTone(tone) {
+            selectedTone = tone;
+            document.querySelectorAll('.tone-option').forEach(opt => {
+                opt.classList.remove('active');
+            });
+            document.querySelector(`[data-tone="${tone}"]`).classList.add('active');
+            document.getElementById('tone').value = tone;
+        }
+        
+        function selectKnowledgeType(type) {
+            currentKnowledgeType = type;
+            document.querySelectorAll('.knowledge-type-selector button').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            event.target.classList.add('active');
+            
+            document.querySelectorAll('.knowledge-input').forEach(input => {
+                input.style.display = 'none';
+            });
+            document.getElementById('knowledge-' + type).style.display = 'block';
+            document.getElementById('knowledge_type').value = type;
+        }
+        
+        document.getElementById('file-input').addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                selectedFile = file;
+                document.getElementById('file-name').textContent = `Selected: ${file.name}`;
+                document.getElementById('file-name').style.display = 'block';
+            }
+        });
+        
+        document.getElementById('create-agent-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const submitBtn = document.getElementById('submit-btn');
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Creating...';
+            
+            // Get selected tool IDs (handle built-in tools)
+            const toolSelect = document.getElementById('agent_tools');
+            const selectedValues = Array.from(toolSelect.selectedOptions).map(opt => opt.value);
+            const selectedToolIds = selectedValues
+                .filter(v => v.startsWith('builtin_'))
+                .map(v => v.replace('builtin_', '')); // Built-in tool names
+            
+            // For now, only pass custom tool IDs (built-ins are handled separately)
+            const customToolIds = selectedValues
+                .filter(v => !v.startsWith('builtin_'))
+                .map(v => parseInt(v))
+                .filter(id => !isNaN(id));
+            
+            const formData = {
+                agent_name: document.getElementById('agent_name').value,
+                company_name: document.getElementById('company_name').value,
+                phone_number: document.getElementById('phone_number').value || null,
+                system_prompt: document.getElementById('system_prompt').value,
+                greeting_message: document.getElementById('greeting_message').value,
+                tone: selectedTone,
+                knowledge_type: currentKnowledgeType,
+                tool_ids: customToolIds.length > 0 ? customToolIds : null,
+                builtin_tools: selectedToolIds.length > 0 ? selectedToolIds : null  // Built-in tool names
+            };
+            
+            try {
+                // Handle file upload
+                if (currentKnowledgeType === 'file' && selectedFile) {
+                    const fileFormData = new FormData();
+                    fileFormData.append('file', selectedFile);
+                    
+                    // First create agent
+                    const agentRes = await fetch(`${API_BASE}/api/agents`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            ...formData,
+                            knowledge_base: selectedFile.name
+                        })
+                    });
+                    
+                    if (!agentRes.ok) {
+                        const error = await agentRes.json();
+                        throw new Error(error.detail || 'Failed to create agent');
+                    }
+                    
+                    const agent = await agentRes.json();
+                    
+                    // Then upload file
+                    const fileRes = await fetch(`${API_BASE}/api/agents/${agent.id}/knowledge/file`, {
+                        method: 'POST',
+                        body: fileFormData
+                    });
+                    
+                    if (fileRes.ok) {
+                        showAlert('Agent created successfully!', 'success');
+                        setTimeout(() => {
+                            window.location.href = `/nettechltdai/dashboard`;
+                        }, 2000);
+                    } else {
+                        showAlert('Agent created, but file upload failed. You can upload it later.', 'success');
+                        setTimeout(() => {
+                            window.location.href = `/nettechltdai/dashboard`;
+                        }, 2000);
+                    }
+                } else if (currentKnowledgeType === 'url') {
+                    const url = document.getElementById('knowledge_url').value;
+                    if (!url) {
+                        // Create agent without knowledge base
+                        formData.knowledge_base = null;
+                    } else {
+                        // Create agent first
+                        const agentRes = await fetch(`${API_BASE}/api/agents`, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                ...formData,
+                                knowledge_base: url
+                            })
+                        });
+                        
+                        if (!agentRes.ok) {
+                            const error = await agentRes.json();
+                            throw new Error(error.detail || 'Failed to create agent');
+                        }
+                        
+                        const agent = await agentRes.json();
+                        
+                        // Then set URL
+                        const urlRes = await fetch(`${API_BASE}/api/agents/${agent.id}/knowledge/url`, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                            body: `url=${encodeURIComponent(url)}`
+                        });
+                        
+                        if (urlRes.ok) {
+                            showAlert('Agent created successfully!', 'success');
+                            setTimeout(() => {
+                                window.location.href = `/nettechltdai/dashboard`;
+                            }, 2000);
+                        } else {
+                            showAlert('Agent created, but URL processing failed. You can set it later.', 'success');
+                            setTimeout(() => {
+                                window.location.href = `/nettechltdai/dashboard`;
+                            }, 2000);
+                        }
+                        return;
+                    }
+                } else {
+                    formData.knowledge_base = document.getElementById('knowledge_base').value || null;
+                }
+                
+                const response = await fetch(`${API_BASE}/api/agents`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(formData)
+                });
+                
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.detail || 'Failed to create agent');
+                }
+                
+                showAlert('Agent created successfully!', 'success');
+                setTimeout(() => {
+                    window.location.href = `/nettechltdai/dashboard`;
+                }, 2000);
+                
+            } catch (error) {
+                console.error('Error creating agent:', error);
+                showAlert('Error: ' + error.message, 'error');
+                submitBtn.disabled = false;
+                submitBtn.textContent = '✨ Create Agent';
+            }
+        });
+        
+        function showAlert(message, type) {
+            const container = document.getElementById('alert-container');
+            container.innerHTML = `<div class="alert ${type}">${message}</div>`;
+            setTimeout(() => {
+                container.innerHTML = '';
+            }, 5000);
+        }
+    </script>
+</body>
+</html>
+
+
+

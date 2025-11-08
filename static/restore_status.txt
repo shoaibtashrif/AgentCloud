@@ -1,0 +1,6 @@
+Files to restore:
+1. ✅ agent.html - DONE (exact mobile design)
+2. ⏳ dashboard.html - NEEDS RESTORATION
+3. ⏳ agent-detail.html - NEEDS RESTORATION
+4. ⏳ admin.html - NEEDS RESTORATION
+

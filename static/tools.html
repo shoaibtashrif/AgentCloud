@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Tools - Multi-Agent Platform</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            min-height: 100vh; padding: 20px;
+        }
+        .container {
+            max-width: 1400px; margin: 0 auto;
+            background: white; border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1); overflow: hidden;
+        }
+        .header {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white; padding: 30px; text-align: center;
+        }
+        .header h1 { font-size: 2.5rem; margin-bottom: 10px; }
+        .back-link {
+            display: inline-block; margin-bottom: 20px;
+            color: white; text-decoration: none;
+            padding: 8px 16px; border-radius: 8px;
+            background: rgba(255,255,255,0.2);
+        }
+        .content { padding: 30px; }
+        .tabs {
+            display: flex; gap: 10px; margin-bottom: 30px;
+            border-bottom: 2px solid #e2e8f0;
+        }
+        .tab {
+            padding: 12px 24px; background: transparent;
+            border: none; border-bottom: 3px solid transparent;
+            cursor: pointer; font-weight: 600; color: #718096;
+            transition: all 0.3s;
+        }
+        .tab.active {
+            color: #f5576c; border-bottom-color: #f5576c;
+        }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        .btn {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ff8e53 100%);
+            color: white; padding: 12px 24px;
+            border: none; border-radius: 12px;
+            font-size: 16px; font-weight: 600;
+            cursor: pointer; transition: all 0.3s;
+            box-shadow: 0 4px 15px rgba(255, 107, 107, 0.4);
+        }
+        .btn:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(255, 107, 107, 0.5); }
+        .btn-secondary {
+            background: #e2e8f0; color: #2d3748;
+            box-shadow: none;
+        }
+        .btn-secondary:hover { background: #cbd5e0; }
+        .form-group { margin-bottom: 20px; }
+        .form-group label {
+            display: block; margin-bottom: 8px;
+            font-weight: 600; color: #333;
+        }
+        .form-group input,
+        .form-group textarea,
+        .form-group select {
+            width: 100%; padding: 12px;
+            border: 2px solid #e0e0e0; border-radius: 8px;
+            font-size: 16px; transition: border-color 0.3s;
+        }
+        .form-group input:focus,
+        .form-group textarea:focus,
+        .form-group select:focus {
+            outline: none; border-color: #f5576c;
+        }
+        .form-group textarea { min-height: 100px; resize: vertical; }
+        .form-row {
+            display: grid; grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+        .parameters-section {
+            background: #f8f9fa; padding: 20px;
+            border-radius: 12px; margin: 20px 0;
+        }
+        .parameter-item {
+            background: white; padding: 15px; border-radius: 8px;
+            margin-bottom: 15px; border: 2px solid #e0e0e0;
+        }
+        .parameter-header {
+            display: flex; justify-content: space-between;
+            align-items: center; margin-bottom: 10px;
+        }
+        .parameter-header h4 { color: #2d3748; }
+        .parameter-fields {
+            display: grid; grid-template-columns: 2fr 2fr 1fr 1fr 80px;
+            gap: 10px; align-items: end;
+        }
+        .auth-section {
+            background: #fff5f7; padding: 20px;
+            border-radius: 12px; margin: 20px 0;
+        }
+        .auth-type-selector {
+            display: flex; gap: 10px; margin-top: 10px;
+        }
+        .auth-type-btn {
+            flex: 1; padding: 12px; border: 2px solid #e0e0e0;
+            border-radius: 8px; background: white;
+            cursor: pointer; transition: all 0.3s;
+        }
+        .auth-type-btn.active {
+            border-color: #f5576c;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+        }
+        .tools-list {
+            margin-top: 30px;
+        }
+        .tool-card {
+            background: #f8f9fa; padding: 20px; border-radius: 12px;
+            margin-bottom: 15px;
+        }
+        .tool-header {
+            display: flex; justify-content: space-between;
+            align-items: start; margin-bottom: 10px;
+        }
+        .tool-info h3 { color: #2d3748; margin-bottom: 5px; }
+        .tool-info p { color: #718096; font-size: 0.9rem; margin-bottom: 5px; }
+        .tool-meta {
+            display: flex; gap: 15px; font-size: 0.85rem; color: #a0aec0;
+            margin-top: 10px;
+        }
+        .tool-actions { display: flex; gap: 10px; }
+        .btn-small {
+            padding: 6px 12px; font-size: 14px;
+            background: #e2e8f0; color: #2d3748; border: none;
+            border-radius: 6px; cursor: pointer;
+        }
+        .btn-small:hover { background: #cbd5e0; }
+        .btn-small.delete { background: #fee; color: #c62828; }
+        .alert {
+            padding: 15px; border-radius: 8px; margin-bottom: 20px;
+        }
+        .alert.success { background: #e8f5e9; color: #388e3c; }
+        .alert.error { background: #ffebee; color: #c62828; }
+        .badge {
+            display: inline-block; padding: 4px 8px;
+            border-radius: 4px; font-size: 0.75rem; font-weight: 600;
+        }
+        .badge.builtin { background: #e3f2fd; color: #1976d2; }
+        .badge.custom { background: #fff3e0; color: #f57c00; }
+        .quick-tool {
+            background: white; padding: 15px; border-radius: 8px;
+            margin-bottom: 10px; border: 2px solid #e0e0e0;
+            cursor: pointer; transition: all 0.3s;
+        }
+        .quick-tool:hover {
+            border-color: #f5576c;
+            box-shadow: 0 4px 12px rgba(245, 87, 108, 0.2);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <a href="/nettechltdai/dashboard" class="back-link">← Back to Dashboard</a>
+            <h1>🔧 Manage Tools</h1>
+            <p>Create custom tools or use built-in tools for your agents</p>
+        </div>
+        
+        <div class="content">
+            <div id="alert-container"></div>
+            
+            <div class="tabs">
+                <button class="tab active" onclick="switchTab('create')">➕ Create Custom Tool</button>
+                <button class="tab" onclick="switchTab('builtin')">🛠️ Built-in Tools</button>
+                <button class="tab" onclick="switchTab('quick')">⚡ Quick Add Tools</button>
+                <button class="tab" onclick="switchTab('list')">📋 My Tools</button>
+            </div>
+            
+            <!-- Create Custom Tool Tab -->
+            <div id="create-tab" class="tab-content active">
+                <h2 style="margin-bottom: 20px;">Create Custom Tool</h2>
+                <form id="create-tool-form">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Tool Name <span style="color: #f5576c;">*</span></label>
+                            <input type="text" id="tool_name" required placeholder="e.g., Book Appointment">
+                            <small style="color: #718096;">Name used by the AI agent to call this tool</small>
+                        </div>
+                        <div class="form-group">
+                            <label>HTTP Method</label>
+                            <select id="tool_http_method">
+                                <option value="POST" selected>POST</option>
+                                <option value="GET">GET</option>
+                                <option value="PUT">PUT</option>
+                                <option value="PATCH">PATCH</option>
+                                <option value="DELETE">DELETE</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Description <span style="color: #f5576c;">*</span></label>
+                        <textarea id="tool_description" required placeholder="Describe what this tool does and when the agent should use it. This helps the AI understand when to call this tool."></textarea>
+                        <small style="color: #718096;">Clear description helps the agent know when to use this tool</small>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>API Endpoint URL <span style="color: #f5576c;">*</span></label>
+                        <input type="url" id="tool_base_url" required placeholder="https://your-api.com/book-appointment">
+                        <small style="color: #718096;">Full URL to your API endpoint</small>
+                    </div>
+                    
+                    <!-- Parameters Section -->
+                    <div class="parameters-section">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                            <h3>📝 Parameters</h3>
+                            <button type="button" class="btn btn-secondary" onclick="addParameter()">+ Add Parameter</button>
+                        </div>
+                        <div id="parameters-list">
+                            <p style="color: #718096; font-style: italic;">No parameters yet. Click "Add Parameter" to add one.</p>
+                        </div>
+                        <small style="color: #718096; display: block; margin-top: 10px;">
+                            Parameters define what data the tool needs. Location determines where it's sent (Body, Header, or Query).
+                        </small>
+                    </div>
+                    
+                    <!-- Authentication Section -->
+                    <div class="auth-section">
+                        <h3 style="margin-bottom: 15px;">🔐 Authentication (Optional)</h3>
+                        <div class="auth-type-selector">
+                            <button type="button" class="auth-type-btn" onclick="selectAuthType('none')" data-auth="none">None</button>
+                            <button type="button" class="auth-type-btn active" onclick="selectAuthType('api_key')" data-auth="api_key">API Key</button>
+                            <button type="button" class="auth-type-btn" onclick="selectAuthType('bearer')" data-auth="bearer">Bearer Token</button>
+                            <button type="button" class="auth-type-btn" onclick="selectAuthType('basic')" data-auth="basic">Basic Auth</button>
+                        </div>
+                        <div id="auth-config" style="margin-top: 15px;">
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>Header Name</label>
+                                    <input type="text" id="auth_header_name" placeholder="X-API-Key" value="X-API-Key">
+                                </div>
+                                <div class="form-group">
+                                    <label>API Key / Token</label>
+                                    <input type="text" id="auth_value" placeholder="your-api-key-here">
+                                    <small style="color: #718096;">Keep this secure - stored in database</small>
+                                </div>
+                            </div>
+                        </div>
+                        <input type="hidden" id="auth_type" value="api_key">
+                    </div>
+                    
+                    <button type="submit" class="btn">✨ Create Tool</button>
+                </form>
+            </div>
+            
+            <!-- Built-in Tools Tab -->
+            <div id="builtin-tab" class="tab-content">
+                <h2 style="margin-bottom: 20px;">🛠️ Ultravox Built-in Tools</h2>
+                <p style="color: #718096; margin-bottom: 30px;">
+                    These tools are provided by Ultravox and work out of the box. No API endpoint needed!
+                </p>
+                <div id="builtin-tools-list"></div>
+            </div>
+            
+            <!-- Quick Add Tools Tab -->
+            <div id="quick-tab" class="tab-content">
+                <h2 style="margin-bottom: 20px;">⚡ Quick Add Common Tools</h2>
+                <p style="color: #718096; margin-bottom: 30px;">
+                    Pre-configured templates for common APIs. Just fill in your API key!
+                </p>
+                <div id="quick-tools-list"></div>
+            </div>
+            
+            <!-- My Tools Tab -->
+            <div id="list-tab" class="tab-content">
+                <h2 style="margin: 30px 0 20px 0;">📋 My Custom Tools</h2>
+                <div id="toolsList">
+                    <div class="loading">Loading tools...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        const API_BASE = window.location.origin + '/nettechltdai';
+        let parameters = [];
+        let currentAuthType = 'api_key';
+        
+        // Tab switching
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            event.target.classList.add('active');
+            document.getElementById(tabName + '-tab').classList.add('active');
+            
+            if (tabName === 'list') loadTools();
+            if (tabName === 'builtin') loadBuiltInTools();
+            if (tabName === 'quick') loadQuickTools();
+        }
+        
+        // Parameter management
+        function addParameter() {
+            const paramId = 'param_' + Date.now();
+            parameters.push({
+                id: paramId,
+                name: '',
+                location: 'PARAMETER_LOCATION_BODY',
+                type: 'string',
+                required: false,
+                description: ''
+            });
+            renderParameters();
+        }
+        
+        function removeParameter(id) {
+            parameters = parameters.filter(p => p.id !== id);
+            renderParameters();
+        }
+        
+        function updateParameter(id, field, value) {
+            const param = parameters.find(p => p.id === id);
+            if (param) {
+                if (field === 'required') {
+                    param[field] = value === 'true';
+                } else {
+                    param[field] = value;
+                }
+            }
+        }
+        
+        function renderParameters() {
+            const list = document.getElementById('parameters-list');
+            if (parameters.length === 0) {
+                list.innerHTML = '<p style="color: #718096; font-style: italic;">No parameters yet. Click "Add Parameter" to add one.</p>';
+                return;
+            }
+            
+            list.innerHTML = parameters.map(param => `
+                <div class="parameter-item">
+                    <div class="parameter-header">
+                        <h4>Parameter: ${param.name || 'Unnamed'}</h4>
+                        <button type="button" class="btn-small delete" onclick="removeParameter('${param.id}')">Remove</button>
+                    </div>
+                    <div class="parameter-fields">
+                        <div class="form-group" style="margin-bottom: 0;">
+                            <label>Parameter Name</label>
+                            <input type="text" value="${param.name}" onchange="updateParameter('${param.id}', 'name', this.value)" placeholder="e.g., patient_name">
+                        </div>
+                        <div class="form-group" style="margin-bottom: 0;">
+                            <label>Location</label>
+                            <select onchange="updateParameter('${param.id}', 'location', this.value)">
+                                <option value="PARAMETER_LOCATION_BODY" ${param.location === 'PARAMETER_LOCATION_BODY' ? 'selected' : ''}>Body</option>
+                                <option value="PARAMETER_LOCATION_HEADER" ${param.location === 'PARAMETER_LOCATION_HEADER' ? 'selected' : ''}>Header</option>
+                                <option value="PARAMETER_LOCATION_QUERY" ${param.location === 'PARAMETER_LOCATION_QUERY' ? 'selected' : ''}>Query String</option>
+                            </select>
+                        </div>
+                        <div class="form-group" style="margin-bottom: 0;">
+                            <label>Type</label>
+                            <select onchange="updateParameter('${param.id}', 'type', this.value)">
+                                <option value="string" ${param.type === 'string' ? 'selected' : ''}>String</option>
+                                <option value="number" ${param.type === 'number' ? 'selected' : ''}>Number</option>
+                                <option value="boolean" ${param.type === 'boolean' ? 'selected' : ''}>Boolean</option>
+                                <option value="object" ${param.type === 'object' ? 'selected' : ''}>Object</option>
+                            </select>
+                        </div>
+                        <div class="form-group" style="margin-bottom: 0;">
+                            <label>Required</label>
+                            <select onchange="updateParameter('${param.id}', 'required', this.value)">
+                                <option value="false" ${!param.required ? 'selected' : ''}>Optional</option>
+                                <option value="true" ${param.required ? 'selected' : ''}>Required</option>
+                            </select>
+                        </div>
+                        <div class="form-group" style="margin-bottom: 0;">
+                            <button type="button" class="btn-small delete" onclick="removeParameter('${param.id}')">×</button>
+                        </div>
+                    </div>
+                    <div class="form-group" style="margin-top: 10px; margin-bottom: 0;">
+                        <label>Description</label>
+                        <input type="text" value="${param.description || ''}" onchange="updateParameter('${param.id}', 'description', this.value)" placeholder="What is this parameter for?">
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        // Authentication
+        function selectAuthType(type) {
+            currentAuthType = type;
+            document.querySelectorAll('.auth-type-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            document.getElementById('auth_type').value = type;
+            
+            const configDiv = document.getElementById('auth-config');
+            if (type === 'none') {
+                configDiv.style.display = 'none';
+            } else if (type === 'api_key') {
+                configDiv.style.display = 'block';
+                configDiv.innerHTML = `
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Header Name</label>
+                            <input type="text" id="auth_header_name" placeholder="X-API-Key" value="X-API-Key">
+                        </div>
+                        <div class="form-group">
+                            <label>API Key</label>
+                            <input type="text" id="auth_value" placeholder="your-api-key-here">
+                        </div>
+                    </div>
+                `;
+            } else if (type === 'bearer') {
+                configDiv.style.display = 'block';
+                configDiv.innerHTML = `
+                    <div class="form-group">
+                        <label>Bearer Token</label>
+                        <input type="text" id="auth_value" placeholder="your-bearer-token">
+                        <small style="color: #718096;">Will be sent as: Authorization: Bearer {token}</small>
+                    </div>
+                `;
+            } else if (type === 'basic') {
+                configDiv.style.display = 'block';
+                configDiv.innerHTML = `
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Username</label>
+                            <input type="text" id="auth_username" placeholder="username">
+                        </div>
+                        <div class="form-group">
+                            <label>Password</label>
+                            <input type="password" id="auth_password" placeholder="password">
+                        </div>
+                    </div>
+                `;
+            }
+        }
+        
+        // Form submission
+        document.getElementById('create-tool-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            // Build parameters array
+            const paramArray = parameters.map(p => ({
+                name: p.name,
+                location: p.location,
+                schema: {
+                    type: p.type,
+                    description: p.description || ''
+                },
+                required: p.required
+            }));
+            
+            // Build authentication config
+            let authConfig = null;
+            if (currentAuthType !== 'none') {
+                if (currentAuthType === 'api_key') {
+                    const headerName = document.getElementById('auth_header_name').value || 'X-API-Key';
+                    const apiKey = document.getElementById('auth_value').value;
+                    authConfig = {
+                        type: 'api_key',
+                        header_name: headerName,
+                        api_key: apiKey
+                    };
+                } else if (currentAuthType === 'bearer') {
+                    const token = document.getElementById('auth_value').value;
+                    authConfig = {
+                        type: 'bearer',
+                        token: token
+                    };
+                } else if (currentAuthType === 'basic') {
+                    const username = document.getElementById('auth_username').value;
+                    const password = document.getElementById('auth_password').value;
+                    authConfig = {
+                        type: 'basic',
+                        username: username,
+                        password: password
+                    };
+                }
+            }
+            
+            const toolData = {
+                name: document.getElementById('tool_name').value,
+                description: document.getElementById('tool_description').value,
+                base_url: document.getElementById('tool_base_url').value,
+                http_method: document.getElementById('tool_http_method').value,
+                parameters: paramArray,
+                authentication: authConfig
+            };
+            
+            try {
+                const response = await fetch(`${API_BASE}/api/tools`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(toolData)
+                });
+                
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.detail || 'Failed to create tool');
+                }
+                
+                showAlert('Tool created successfully!', 'success');
+                document.getElementById('create-tool-form').reset();
+                parameters = [];
+                renderParameters();
+                selectAuthType('api_key');
+                loadTools();
+            } catch (error) {
+                showAlert('Error: ' + error.message, 'error');
+            }
+        });
+        
+        // Built-in tools
+        function loadBuiltInTools() {
+            const builtInTools = [
+                {
+                    name: 'hangUp',
+                    description: 'Ends the current call programmatically. Use when the conversation naturally concludes.',
+                    parameters: [
+                        { name: 'reason', location: 'BODY', type: 'string', required: false, description: 'Brief reason for hanging up' }
+                    ]
+                },
+                {
+                    name: 'queryCorpus',
+                    description: 'Searches through a knowledge base (corpus) to find relevant information (RAG). Requires corpus_id.',
+                    parameters: [
+                        { name: 'query', location: 'BODY', type: 'string', required: true, description: 'What to search for' },
+                        { name: 'corpus_id', location: 'STATIC', type: 'string', required: true, description: 'Corpus ID to search' },
+                        { name: 'max_results', location: 'BODY', type: 'number', required: false, description: 'Number of results (1-20)' }
+                    ]
+                },
+                {
+                    name: 'leaveVoicemail',
+                    description: 'Leaves a voicemail and ends the call. For outbound phone calls.',
+                    parameters: [
+                        { name: 'message', location: 'BODY', type: 'string', required: true, description: 'Voicemail message to leave' }
+                    ]
+                },
+                {
+                    name: 'playDtmfSounds',
+                    description: 'Plays telephone keypad tones (dialpad sounds).',
+                    parameters: [
+                        { name: 'digits', location: 'BODY', type: 'string', required: true, description: 'Digits to play (0-9, *, #, A-D)' }
+                    ]
+                },
+                {
+                    name: 'coldTransfer',
+                    description: 'Transfers the current call to a human operator.',
+                    parameters: [
+                        { name: 'target', location: 'STATIC', type: 'string', required: true, description: 'SIP URI or phone number' }
+                    ]
+                }
+            ];
+            
+            const html = builtInTools.map(tool => `
+                <div class="quick-tool">
+                    <div style="display: flex; justify-content: space-between; align-items: start;">
+                        <div style="flex: 1;">
+                            <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 8px;">
+                                <span class="badge builtin">Built-in</span>
+                                <h3 style="margin: 0;">${tool.name}</h3>
+                            </div>
+                            <p style="color: #718096; margin-bottom: 10px;">${tool.description}</p>
+                            <div style="font-size: 0.85rem; color: #a0aec0;">
+                                <strong>Parameters:</strong> ${tool.parameters.map(p => `${p.name} (${p.location}, ${p.required ? 'required' : 'optional'})`).join(', ') || 'None'}
+                            </div>
+                        </div>
+                        <button class="btn btn-secondary" onclick="useBuiltInTool('${tool.name}')">Use This Tool</button>
+                    </div>
+                </div>
+            `).join('');
+            
+            document.getElementById('builtin-tools-list').innerHTML = html;
+        }
+        
+        // Quick tools templates
+        function loadQuickTools() {
+            const quickTools = [
+                {
+                    name: 'Weather API',
+                    description: 'Get current weather for any location',
+                    base_url: 'https://api.openweathermap.org/data/2.5/weather',
+                    http_method: 'GET',
+                    parameters: [
+                        { name: 'q', location: 'PARAMETER_LOCATION_QUERY', type: 'string', required: true, description: 'City name' },
+                        { name: 'appid', location: 'PARAMETER_LOCATION_QUERY', type: 'string', required: true, description: 'API key (static)' },
+                        { name: 'units', location: 'PARAMETER_LOCATION_QUERY', type: 'string', required: false, description: 'Temperature units (metric/imperial)' }
+                    ],
+                    auth_type: 'query',
+                    needs_api_key: true,
+                    api_key_field: 'appid'
+                },
+                {
+                    name: 'Send Email',
+                    description: 'Send email notifications via SMTP/API',
+                    base_url: 'https://your-email-api.com/send',
+                    http_method: 'POST',
+                    parameters: [
+                        { name: 'to', location: 'PARAMETER_LOCATION_BODY', type: 'string', required: true, description: 'Recipient email' },
+                        { name: 'subject', location: 'PARAMETER_LOCATION_BODY', type: 'string', required: true, description: 'Email subject' },
+                        { name: 'body', location: 'PARAMETER_LOCATION_BODY', type: 'string', required: true, description: 'Email body' }
+                    ],
+                    auth_type: 'api_key',
+                    needs_api_key: true
+                },
+                {
+                    name: 'Book Appointment',
+                    description: 'Book an appointment with patient details',
+                    base_url: 'https://your-api.com/book-appointment',
+                    http_method: 'POST',
+                    parameters: [
+                        { name: 'patient_name', location: 'PARAMETER_LOCATION_BODY', type: 'string', required: true, description: 'Patient full name' },
+                        { name: 'phone', location: 'PARAMETER_LOCATION_BODY', type: 'string', required: true, description: 'Patient phone number' },
+                        { name: 'email', location: 'PARAMETER_LOCATION_BODY', type: 'string', required: false, description: 'Patient email' },
+                        { name: 'date', location: 'PARAMETER_LOCATION_BODY', type: 'string', required: true, description: 'Appointment date (YYYY-MM-DD)' },
+                        { name: 'time', location: 'PARAMETER_LOCATION_BODY', type: 'string', required: true, description: 'Appointment time (HH:MM)' },
+                        { name: 'notes', location: 'PARAMETER_LOCATION_BODY', type: 'string', required: false, description: 'Additional notes' }
+                    ],
+                    auth_type: 'api_key',
+                    needs_api_key: true
+                },
+                {
+                    name: 'Check Availability',
+                    description: 'Check if appointments are available for a date/time',
+                    base_url: 'https://your-api.com/check-availability',
+                    http_method: 'GET',
+                    parameters: [
+                        { name: 'date', location: 'PARAMETER_LOCATION_QUERY', type: 'string', required: true, description: 'Date to check (YYYY-MM-DD)' },
+                        { name: 'duration', location: 'PARAMETER_LOCATION_QUERY', type: 'number', required: false, description: 'Appointment duration in minutes' }
+                    ],
+                    auth_type: 'api_key',
+                    needs_api_key: true
+                }
+            ];
+            
+            const html = quickTools.map(tool => `
+                <div class="quick-tool" onclick="useQuickTool(${JSON.stringify(tool).replace(/"/g, '&quot;')})">
+                    <div style="display: flex; justify-content: space-between; align-items: start;">
+                        <div style="flex: 1;">
+                            <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 8px;">
+                                <span class="badge custom">Template</span>
+                                <h3 style="margin: 0;">${tool.name}</h3>
+                            </div>
+                            <p style="color: #718096; margin-bottom: 10px;">${tool.description}</p>
+                            <div style="font-size: 0.85rem; color: #a0aec0;">
+                                <strong>Method:</strong> ${tool.http_method} | 
+                                <strong>Parameters:</strong> ${tool.parameters.length} required, ${tool.parameters.filter(p => !p.required).length} optional
+                            </div>
+                        </div>
+                        <button class="btn btn-secondary" onclick="event.stopPropagation(); useQuickTool(${JSON.stringify(tool).replace(/"/g, '&quot;')})">Use Template</button>
+                    </div>
+                </div>
+            `).join('');
+            
+            document.getElementById('quick-tools-list').innerHTML = html;
+        }
+        
+        function useQuickTool(tool) {
+            // Switch to create tab and populate form
+            switchTab('create');
+            setTimeout(() => {
+                document.getElementById('tool_name').value = tool.name;
+                document.getElementById('tool_description').value = tool.description;
+                document.getElementById('tool_base_url').value = tool.base_url;
+                document.getElementById('tool_http_method').value = tool.http_method;
+                
+                // Set parameters
+                parameters = tool.parameters.map((p, i) => ({
+                    id: 'param_' + i,
+                    name: p.name,
+                    location: p.location,
+                    type: p.type,
+                    required: p.required,
+                    description: p.description
+                }));
+                renderParameters();
+                
+                // Set auth if needed
+                if (tool.needs_api_key) {
+                    if (tool.auth_type === 'api_key') {
+                        selectAuthType('api_key');
+                    }
+                } else {
+                    selectAuthType('none');
+                }
+                
+                // Scroll to top
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }, 100);
+        }
+        
+        function useBuiltInTool(toolName) {
+            showAlert(`Built-in tool "${toolName}" is automatically available when you use it by name. No need to create it! Just reference it as { "toolName": "${toolName}" } in your agent configuration.`, 'success');
+        }
+        
+        // Load custom tools
+        async function loadTools() {
+            try {
+                const response = await fetch(`${API_BASE}/api/tools`);
+                const tools = await response.json();
+                
+                if (tools.length === 0) {
+                    document.getElementById('toolsList').innerHTML = '<div class="tool-card"><p>No custom tools yet. Create your first tool in the "Create Custom Tool" tab.</p></div>';
+                    return;
+                }
+                
+                const html = tools.map(tool => {
+                    const paramCount = tool.parameters ? tool.parameters.length : 0;
+                    const hasAuth = tool.authentication ? '🔐' : '';
+                    
+                    return `
+                        <div class="tool-card">
+                            <div class="tool-header">
+                                <div class="tool-info">
+                                    <h3>${tool.name} ${hasAuth}</h3>
+                                    <p>${tool.description}</p>
+                                    <div class="tool-meta">
+                                        <span>${tool.http_method}</span>
+                                        <span>•</span>
+                                        <span>${paramCount} parameters</span>
+                                        <span>•</span>
+                                        <span class="badge ${tool.is_active ? 'custom' : ''}" style="background: ${tool.is_active ? '#e8f5e9' : '#fee'}; color: ${tool.is_active ? '#388e3c' : '#c62828'};">
+                                            ${tool.is_active ? 'Active' : 'Inactive'}
+                                        </span>
+                                    </div>
+                                </div>
+                                <div class="tool-actions">
+                                    <button class="btn-small ${tool.is_active ? '' : 'delete'}" onclick="toggleTool(${tool.id}, ${!tool.is_active})">
+                                        ${tool.is_active ? 'Deactivate' : 'Activate'}
+                                    </button>
+                                    <button class="btn-small delete" onclick="deleteTool(${tool.id})">Delete</button>
+                                </div>
+                            </div>
+                            ${tool.parameters && tool.parameters.length > 0 ? `
+                                <div style="margin-top: 15px; padding-top: 15px; border-top: 1px solid #e0e0e0;">
+                                    <strong style="font-size: 0.85rem; color: #4a5568;">Parameters:</strong>
+                                    <div style="margin-top: 8px; font-size: 0.85rem; color: #718096;">
+                                        ${tool.parameters.map(p => `
+                                            <span style="display: inline-block; background: #f7fafc; padding: 4px 8px; border-radius: 4px; margin: 4px 4px 4px 0;">
+                                                ${p.name} (${p.location?.replace('PARAMETER_LOCATION_', '').toLowerCase() || 'body'}, ${p.required ? 'required' : 'optional'})
+                                            </span>
+                                        `).join('')}
+                                    </div>
+                                </div>
+                            ` : ''}
+                        </div>
+                    `;
+                }).join('');
+                
+                document.getElementById('toolsList').innerHTML = html;
+            } catch (error) {
+                console.error('Error loading tools:', error);
+                document.getElementById('toolsList').innerHTML = '<div class="alert error">Error loading tools</div>';
+            }
+        }
+        
+        async function toggleTool(toolId, isActive) {
+            try {
+                await fetch(`${API_BASE}/api/tools/${toolId}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ is_active: isActive })
+                });
+                loadTools();
+            } catch (error) {
+                showAlert('Error updating tool', 'error');
+            }
+        }
+        
+        async function deleteTool(toolId) {
+            if (!confirm('Are you sure you want to delete this tool?')) return;
+            
+            try {
+                await fetch(`${API_BASE}/api/tools/${toolId}`, { method: 'DELETE' });
+                showAlert('Tool deleted successfully', 'success');
+                loadTools();
+            } catch (error) {
+                showAlert('Error deleting tool', 'error');
+            }
+        }
+        
+        function showAlert(message, type) {
+            const container = document.getElementById('alert-container');
+            container.innerHTML = `<div class="alert ${type}">${message}</div>`;
+            setTimeout(() => container.innerHTML = '', 5000);
+        }
+        
+        // Initialize
+        loadBuiltInTools();
+        loadQuickTools();
+        loadTools();
+    </script>
+</body>
+</html>

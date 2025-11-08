@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agent Analytics - Multi-Agent Platform</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: #333; min-height: 100vh;
+        }
+        .navbar {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white; padding: 1.25rem 2rem;
+            display: flex; justify-content: space-between; align-items: center;
+            box-shadow: 0 4px 20px rgba(245, 87, 108, 0.3);
+        }
+        .navbar-brand { display: flex; align-items: center; gap: 0.5rem; font-size: 1.25rem; font-weight: 600; }
+        .navbar-nav { display: flex; gap: 2rem; align-items: center; }
+        .navbar-nav a { color: white; text-decoration: none; padding: 0.5rem 1rem; border-radius: 6px; transition: background 0.2s; }
+        .navbar-nav a:hover { background: rgba(255,255,255,0.2); }
+        .container { max-width: 1400px; margin: 0 auto; padding: 2rem; }
+        .agent-header {
+            background: white; padding: 2.5rem; border-radius: 20px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.1); margin-bottom: 2rem;
+            display: flex; justify-content: space-between; align-items: center;
+            border: 1px solid rgba(255,255,255,0.5);
+        }
+        .agent-info h1 { font-size: 1.75rem; color: #2d3748; margin-bottom: 0.5rem; }
+        .agent-info .company { color: #718096; font-size: 1rem; }
+        .agent-tags { display: flex; gap: 0.5rem; margin-top: 0.75rem; }
+        .badge { padding: 0.5rem 1rem; border-radius: 6px; font-size: 0.875rem; }
+        .badge.grey { background: #e2e8f0; color: #4a5568; }
+        .badge.green { background: #e8f5e9; color: #388e3c; }
+        .btn { padding: 0.75rem 1.5rem; border: none; border-radius: 8px; cursor: pointer; text-decoration: none; display: inline-block; }
+        .btn-green {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ff8e53 100%);
+            color: white; box-shadow: 0 4px 15px rgba(255, 107, 107, 0.4);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .btn-green:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(255, 107, 107, 0.5);
+        }
+        .kpi-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 1.5rem; margin-bottom: 2rem;
+        }
+        .kpi-card {
+            background: white; padding: 1.75rem; border-radius: 20px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+            display: flex; align-items: center; gap: 1.25rem;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            border: 1px solid rgba(255,255,255,0.5);
+        }
+        .kpi-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 35px rgba(245, 87, 108, 0.2);
+        }
+        .kpi-icon {
+            width: 60px; height: 60px; border-radius: 15px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.75rem; box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        .kpi-icon.blue { background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); color: white; }
+        .kpi-icon.green { background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); color: white; }
+        .kpi-icon.orange { background: linear-gradient(135deg, #ff6b6b 0%, #ff8e53 100%); color: white; }
+        .kpi-icon.light-green { background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%); color: #2d3748; }
+        .kpi-content { flex: 1; }
+        .kpi-value { font-size: 2rem; font-weight: 700; color: #2d3748; }
+        .kpi-label { font-size: 0.9rem; color: #718096; margin-top: 0.25rem; }
+        .charts-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 1.5rem; margin-bottom: 2rem;
+        }
+        .chart-card {
+            background: white; padding: 2rem; border-radius: 20px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+            border: 1px solid rgba(255,255,255,0.5);
+            transition: all 0.3s;
+        }
+        .chart-card:hover {
+            box-shadow: 0 12px 35px rgba(245, 87, 108, 0.15);
+        }
+        .chart-title {
+            font-size: 1.25rem; font-weight: 700; color: #2d3748;
+            margin-bottom: 1.5rem; display: flex; align-items: center; gap: 0.5rem;
+        }
+        .chart-container { height: 250px; position: relative; }
+        .section {
+            background: white; border-radius: 20px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.1); padding: 2rem;
+            margin-bottom: 2rem; border: 1px solid rgba(255,255,255,0.5);
+        }
+        .section-header {
+            display: flex; justify-content: space-between;
+            align-items: center; margin-bottom: 1.5rem;
+        }
+        .section-title { font-size: 1.25rem; font-weight: 700; color: #2d3748; }
+        table { width: 100%; border-collapse: collapse; }
+        th {
+            text-align: left; padding: 1rem; font-weight: 600; color: #4a5568;
+            border-bottom: 2px solid #e2e8f0; font-size: 0.875rem; text-transform: uppercase;
+        }
+        td { padding: 1rem; border-bottom: 1px solid #e2e8f0; }
+        tr:hover { background: #f7fafc; }
+        .badge.chat { background: #e3f2fd; color: #1976d2; padding: 0.25rem 0.75rem; border-radius: 12px; font-size: 0.75rem; }
+        .badge.call { background: #e8f5e9; color: #388e3c; padding: 0.25rem 0.75rem; border-radius: 12px; font-size: 0.75rem; }
+        .badge.satisfied { background: #e8f5e9; color: #388e3c; }
+        .badge.not-satisfied { background: #ffebee; color: #c62828; }
+        .badge.neutral { background: #f5f5f5; color: #757575; }
+        .btn-icon {
+            background: none; border: 1px solid #e2e8f0; padding: 0.5rem;
+            border-radius: 6px; cursor: pointer; color: #718096; transition: all 0.2s;
+        }
+        .btn-icon:hover { background: #f7fafc; color: #2d3748; }
+        .loading { text-align: center; padding: 2rem; color: #718096; }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="navbar-brand">
+            <span>👥</span>
+            <span>Multi-Agent Platform</span>
+        </div>
+        <div class="navbar-nav">
+            <a href="/nettechltdai/dashboard">Dashboard</a>
+            <a href="/nettechltdai">+ Create Agent</a>
+        </div>
+    </nav>
+    
+    <div class="container">
+        <div class="agent-header">
+            <div class="agent-info">
+                <div>
+                    <h1>🤖 <span id="agentName">AGENT_NAME_PLACEHOLDER</span></h1>
+                    <div class="company" id="companyName">COMPANY_NAME_PLACEHOLDER</div>
+                    <div class="agent-tags">
+                        <span class="badge grey">Voice Pipeline</span>
+                        <span class="badge green" id="statusBadge">Active</span>
+                    </div>
+                </div>
+            </div>
+            <div class="agent-actions">
+                <a href="#" class="btn btn-green" onclick="testWidget(); return false;">► Test Widget</a>
+                <a href="#" class="btn btn-green" onclick="showEmbedCode(); return false;">&lt;/&gt; Embed Code</a>
+            </div>
+        </div>
+        
+        <div class="kpi-grid">
+            <div class="kpi-card">
+                <div class="kpi-icon blue">📞</div>
+                <div class="kpi-content">
+                    <div class="kpi-value" id="totalCalls">-</div>
+                    <div class="kpi-label">Total Calls</div>
+                </div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-icon green">😊</div>
+                <div class="kpi-content">
+                    <div class="kpi-value" id="satisfied">-</div>
+                    <div class="kpi-label">Satisfied</div>
+                </div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-icon orange">⏱️</div>
+                <div class="kpi-content">
+                    <div class="kpi-value" id="avgDuration">-</div>
+                    <div class="kpi-label">Avg Duration</div>
+                </div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-icon light-green">📊</div>
+                <div class="kpi-content">
+                    <div class="kpi-value" id="satisfactionRate">-</div>
+                    <div class="kpi-label">Satisfaction Rate</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="charts-grid">
+            <div class="chart-card">
+                <div class="chart-title">📊 Daily Calls (Last 30 Days)</div>
+                <div class="chart-container">
+                    <canvas id="dailyCallsChart"></canvas>
+                </div>
+            </div>
+            <div class="chart-card">
+                <div class="chart-title">😊 Call Satisfaction</div>
+                <div class="chart-container">
+                    <canvas id="satisfactionChart"></canvas>
+                </div>
+            </div>
+        </div>
+        
+        <div class="section">
+            <div class="section-header">
+                <div class="section-title">Recent Calls</div>
+                <button class="btn btn-green" onclick="viewAllCalls()">View All Calls</button>
+            </div>
+            <div id="recentCallsTable">
+                <div class="loading">Loading recent calls...</div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        const API_BASE = window.location.origin + '/nettechltdai';
+        const AGENT_ID = AGENT_ID_PLACEHOLDER;
+        let dailyChart, satisfactionChart;
+        
+        let refreshInterval = null;
+        
+        async function loadAgentDetails() {
+            try {
+                const agentRes = await fetch(`${API_BASE}/api/agents/${AGENT_ID}`);
+                const agent = await agentRes.json();
+                
+                document.getElementById('agentName').textContent = agent.agent_name;
+                document.getElementById('companyName').textContent = agent.company_name || 'N/A';
+                
+                const statsRes = await fetch(`${API_BASE}/api/agents/${AGENT_ID}/stats`);
+                const stats = await statsRes.json();
+                
+                const totalInteractions = (stats.total_calls || 0) + (stats.total_chat_sessions || 0);
+                document.getElementById('totalCalls').textContent = totalInteractions;
+                
+                const satisfiedCount = Math.round((stats.satisfaction_rate || 0) * totalInteractions / 100);
+                document.getElementById('satisfied').textContent = satisfiedCount || 0;
+                
+                const avgDuration = stats.avg_duration_seconds || 0;
+                if (avgDuration >= 60) {
+                    document.getElementById('avgDuration').textContent = (avgDuration / 60).toFixed(1) + 'm';
+                } else {
+                    document.getElementById('avgDuration').textContent = avgDuration.toFixed(0) + 's';
+                }
+                
+                document.getElementById('satisfactionRate').textContent = (stats.satisfaction_rate || 0).toFixed(1) + '%';
+                
+                const dailyRes = await fetch(`${API_BASE}/api/agents/${AGENT_ID}/analytics/daily-calls?days=30`);
+                const dailyData = await dailyRes.json();
+                renderDailyChart(dailyData);
+                
+                const satRes = await fetch(`${API_BASE}/api/agents/${AGENT_ID}/analytics/satisfaction`);
+                const satData = await satRes.json();
+                renderSatisfactionChart(satData);
+                
+                const recentRes = await fetch(`${API_BASE}/api/agents/${AGENT_ID}/recent-interactions?limit=20`);
+                const recentData = await recentRes.json();
+                renderRecentCalls(recentData);
+                
+            } catch (error) {
+                console.error('Error loading agent details:', error);
+            }
+        }
+        
+        function startAutoRefresh() {
+            if (refreshInterval) clearInterval(refreshInterval);
+            refreshInterval = setInterval(() => {
+                console.log('🔄 Auto-refreshing agent details...');
+                loadAgentDetails();
+            }, 2500); // 2.5 seconds
+        }
+        
+        function stopAutoRefresh() {
+            if (refreshInterval) {
+                clearInterval(refreshInterval);
+                refreshInterval = null;
+            }
+        }
+        
+        function renderDailyChart(data) {
+            const ctx = document.getElementById('dailyCallsChart').getContext('2d');
+            const labels = data.map(d => new Date(d.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }));
+            const callValues = data.map(d => d.calls || 0);
+            const chatValues = data.map(d => d.chats || 0);
+            const totalValues = data.map(d => d.total || 0);
+            
+            if (dailyChart) dailyChart.destroy();
+            
+            dailyChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: 'Total Interactions',
+                            data: totalValues,
+                            borderColor: '#f5576c',
+                            backgroundColor: 'rgba(245, 87, 108, 0.2)',
+                            tension: 0.5, fill: true,
+                            pointRadius: 5, pointHoverRadius: 7,
+                            pointBackgroundColor: '#f5576c',
+                            pointBorderColor: '#fff',
+                            pointBorderWidth: 2
+                        },
+                        {
+                            label: 'Calls',
+                            data: callValues,
+                            borderColor: '#f093fb',
+                            backgroundColor: 'rgba(240, 147, 251, 0.1)',
+                            tension: 0.4, borderDash: [5, 5]
+                        },
+                        {
+                            label: 'Chats',
+                            data: chatValues,
+                            borderColor: '#4facfe',
+                            backgroundColor: 'rgba(79, 172, 254, 0.1)',
+                            tension: 0.4, borderDash: [5, 5]
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: true, position: 'top',
+                            labels: { usePointStyle: true, padding: 15, font: { size: 12, weight: '500' } }
+                        },
+                        tooltip: {
+                            mode: 'index', intersect: false,
+                            backgroundColor: 'rgba(0,0,0,0.8)', padding: 12,
+                            titleFont: { size: 14, weight: 'bold' },
+                            bodyFont: { size: 13 }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: { stepSize: 1, font: { size: 11 } },
+                            grid: { color: 'rgba(0,0,0,0.05)' }
+                        },
+                        x: {
+                            ticks: { font: { size: 11 } },
+                            grid: { display: false }
+                        }
+                    },
+                    interaction: { mode: 'nearest', axis: 'x', intersect: false }
+                }
+            });
+        }
+        
+        function renderSatisfactionChart(data) {
+            const ctx = document.getElementById('satisfactionChart').getContext('2d');
+            
+            if (satisfactionChart) satisfactionChart.destroy();
+            
+            const satisfied = data.satisfied || 0;
+            const notSatisfied = data.not_satisfied || 0;
+            const neutral = data.neutral || 0;
+            const total = satisfied + notSatisfied + neutral;
+            
+            const gradient1 = ctx.createLinearGradient(0, 0, 0, 400);
+            gradient1.addColorStop(0, '#f093fb');
+            gradient1.addColorStop(1, '#f5576c');
+            
+            satisfactionChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Satisfied', 'Not Satisfied', 'Neutral'],
+                    datasets: [{
+                        data: [satisfied, notSatisfied, neutral],
+                        backgroundColor: [gradient1, '#ff6b6b', '#95a5a6'],
+                        borderWidth: 3,
+                        borderColor: '#fff',
+                        hoverOffset: 10
+                    }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false, cutout: '60%',
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { padding: 15, usePointStyle: true, font: { size: 12, weight: '500' } }
+                        },
+                        tooltip: {
+                            backgroundColor: 'rgba(0,0,0,0.8)', padding: 12,
+                            titleFont: { size: 14, weight: 'bold' },
+                            bodyFont: { size: 13 },
+                            callbacks: {
+                                label: function(context) {
+                                    const label = context.label || '';
+                                    const value = context.parsed || 0;
+                                    const percentage = total > 0 ? ((value / total) * 100).toFixed(1) : 0;
+                                    return `${label}: ${value} (${percentage}%)`;
+                                }
+                            }
+                        }
+                    },
+                    animation: { animateRotate: true, animateScale: true, duration: 1000 }
+                }
+            });
+        }
+        
+        function renderRecentCalls(interactions) {
+            if (interactions.length === 0) {
+                document.getElementById('recentCallsTable').innerHTML = '<div class="loading">No interactions yet</div>';
+                return;
+            }
+            
+            const html = `
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Date & Time</th>
+                            <th>Type</th>
+                            <th>Duration</th>
+                            <th>Satisfaction</th>
+                            <th>Summary</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${interactions.map(interaction => {
+                            const date = new Date(interaction.date_time);
+                            const dateStr = date.toLocaleString();
+                            const satisfactionClass = interaction.satisfaction_label === 'satisfied' ? 'satisfied' : 
+                                                      interaction.satisfaction_label === 'not_satisfied' ? 'not-satisfied' : 'neutral';
+                            const satisfactionText = interaction.satisfaction_label === 'satisfied' ? 'Satisfied' :
+                                                    interaction.satisfaction_label === 'not_satisfied' ? 'Not Satisfied' : 'Neutral';
+                            
+                            const recordingBtn = interaction.type === 'call' && interaction.call_id ? 
+                                `<button class="btn-icon" onclick="playRecording(${AGENT_ID}, '${interaction.call_id}')" title="Play Recording">🎵</button>` : '';
+                            
+                            return `
+                                <tr>
+                                    <td>${dateStr}</td>
+                                    <td><span class="badge ${interaction.type}">${interaction.type === 'call' ? '📞 Call' : '💬 Chat'}</span></td>
+                                    <td>${interaction.duration_seconds || 0}s</td>
+                                    <td><span class="badge ${satisfactionClass}">• ${satisfactionText}</span></td>
+                                    <td>${interaction.summary || 'N/A'}</td>
+                                    <td>
+                                        <div style="display: flex; gap: 0.5rem;">
+                                            ${recordingBtn}
+                                            <button class="btn-icon" onclick="viewInteraction('${interaction.id}')" title="View Details">✓</button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            `;
+                        }).join('')}
+                    </tbody>
+                </table>
+            `;
+            
+            document.getElementById('recentCallsTable').innerHTML = html;
+        }
+        
+        function testWidget() {
+    // Use the agent slug that was loaded in the page
+    const agentSlug = 'AGENT_SLUG_PLACEHOLDER'; // This should be replaced by your backend
+    const widgetUrl = `${window.location.origin}/nettechltdai/${agentSlug}`;
+    window.open(widgetUrl, '_blank');
+}
+        
+        function showEmbedCode() {
+            const agentSlug = 'AGENT_SLUG_PLACEHOLDER';
+            const embedCode = `<iframe src="https://agent.cabex.co.uk/nettechltdai/${agentSlug}" width="100%" height="600" frameborder="0"></iframe>`;
+            alert('Embed Code:\n\n' + embedCode);
+        }
+        
+        function viewAllCalls() {
+            alert('Full calls list coming soon');
+        }
+        
+        function viewInteraction(id) {
+            alert('Interaction details coming soon');
+        }
+        
+        let currentAudioPlayer = null;
+        let currentPlayingCallId = null;
+        
+        async function playRecording(agentId, callId) {
+            try {
+                // If clicking the same recording, toggle playback
+                if (currentPlayingCallId === callId && currentAudioPlayer) {
+                    if (currentAudioPlayer.paused) {
+                        currentAudioPlayer.play();
+                        updatePlayButton(callId, true);
+                    } else {
+                        currentAudioPlayer.pause();
+                        updatePlayButton(callId, false);
+                    }
+                    return;
+                }
+                
+                // Stop current playback if different recording
+                if (currentAudioPlayer) {
+                    currentAudioPlayer.pause();
+                    currentAudioPlayer = null;
+                    if (currentPlayingCallId) {
+                        updatePlayButton(currentPlayingCallId, false);
+                    }
+                }
+                
+                // Remove any existing audio player
+                const existingPlayer = document.getElementById('audio-player-container');
+                if (existingPlayer) {
+                    existingPlayer.remove();
+                }
+                
+                console.log(`🎵 Fetching recording for call ${callId}...`);
+                const response = await fetch(`${API_BASE}/api/agents/${agentId}/calls/${callId}/recording`);
+                const data = await response.json();
+                
+                let recordingUrl = data.recording_url;
+                
+                if (!recordingUrl) {
+                    console.log('⚠️ No recording URL, syncing from Ultravox...');
+                    const syncResponse = await fetch(`${API_BASE}/api/agents/${agentId}/calls/${callId}/sync-from-ultravox`);
+                    const syncData = await syncResponse.json();
+                    
+                    if (syncData.has_recording) {
+                        const retryResponse = await fetch(`${API_BASE}/api/agents/${agentId}/calls/${callId}/recording`);
+                        const retryData = await retryResponse.json();
+                        recordingUrl = retryData.recording_url;
+                    }
+                }
+                
+                if (recordingUrl) {
+                    // Create embedded audio player
+                    const playerContainer = document.createElement('div');
+                    playerContainer.id = 'audio-player-container';
+                    playerContainer.style.cssText = `
+                        position: fixed; bottom: 20px; right: 20px; z-index: 1000;
+                        background: white; padding: 20px; border-radius: 15px;
+                        box-shadow: 0 10px 40px rgba(0,0,0,0.3); max-width: 400px;
+                        animation: slideUp 0.3s ease-out;
+                    `;
+                    
+                    const style = document.createElement('style');
+                    style.textContent = `
+                        @keyframes slideUp {
+                            from { transform: translateY(100px); opacity: 0; }
+                            to { transform: translateY(0); opacity: 1; }
+                        }
+                        #audio-player-container audio {
+                            width: 100%; margin-bottom: 10px;
+                        }
+                        #audio-player-container .close-btn {
+                            position: absolute; top: 10px; right: 10px;
+                            background: #f5576c; color: white; border: none;
+                            border-radius: 50%; width: 24px; height: 24px;
+                            cursor: pointer; font-size: 14px;
+                        }
+                    `;
+                    document.head.appendChild(style);
+                    
+                    playerContainer.innerHTML = `
+                        <button class="close-btn" onclick="closeAudioPlayer()">×</button>
+                        <div style="font-weight: 600; margin-bottom: 10px; color: #2d3748;">🎵 Playing Recording</div>
+                        <audio id="audio-player" controls autoplay>
+                            <source src="${recordingUrl}" type="audio/mpeg">
+                            Your browser does not support the audio element.
+                        </audio>
+                        <div style="font-size: 0.85rem; color: #718096; margin-top: 5px;">
+                            Call: ${callId.substring(0, 8)}...
+                        </div>
+                    `;
+                    
+                    document.body.appendChild(playerContainer);
+                    
+                    const audio = document.getElementById('audio-player');
+                    currentAudioPlayer = audio;
+                    currentPlayingCallId = callId;
+                    
+                    audio.addEventListener('play', () => updatePlayButton(callId, true));
+                    audio.addEventListener('pause', () => updatePlayButton(callId, false));
+                    audio.addEventListener('ended', () => {
+                        updatePlayButton(callId, false);
+                        currentAudioPlayer = null;
+                        currentPlayingCallId = null;
+                    });
+                    
+                    updatePlayButton(callId, true);
+                    console.log('✅ Playing recording:', recordingUrl);
+                } else {
+                    alert('Recording not available. It may still be processing or recording was not enabled for this call.');
+                }
+            } catch (error) {
+                console.error('Error fetching recording:', error);
+                alert('Error loading recording: ' + error.message);
+            }
+        }
+        
+        function closeAudioPlayer() {
+            if (currentAudioPlayer) {
+                currentAudioPlayer.pause();
+                currentAudioPlayer = null;
+            }
+            const playerContainer = document.getElementById('audio-player-container');
+            if (playerContainer) {
+                playerContainer.remove();
+            }
+            if (currentPlayingCallId) {
+                updatePlayButton(currentPlayingCallId, false);
+                currentPlayingCallId = null;
+            }
+        }
+        
+        function updatePlayButton(callId, isPlaying) {
+            // Update button icon to show playing state
+            const buttons = document.querySelectorAll(`button[onclick*="'${callId}'"]`);
+            buttons.forEach(btn => {
+                btn.textContent = isPlaying ? '⏸️' : '🎵';
+                btn.title = isPlaying ? 'Pause Recording' : 'Play Recording';
+            });
+        }
+        
+        // Close player on escape key
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                closeAudioPlayer();
+            }
+        });
+        
+        loadAgentDetails();
+        startAutoRefresh();
+        
+        // Pause refresh when tab is hidden, resume when visible
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) {
+                stopAutoRefresh();
+            } else {
+                startAutoRefresh();
+                loadAgentDetails(); // Refresh immediately when tab becomes visible
+            }
+        });
+    </script>
+</body>
+</html>

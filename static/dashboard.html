@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Multi-Agent Platform - Dashboard</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: #333; min-height: 100vh;
+        }
+        .navbar {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white; padding: 1.25rem 2rem;
+            display: flex; justify-content: space-between; align-items: center;
+            box-shadow: 0 4px 20px rgba(245, 87, 108, 0.3);
+        }
+        .navbar-brand { display: flex; align-items: center; gap: 0.5rem; font-size: 1.25rem; font-weight: 600; }
+        .navbar-nav { display: flex; gap: 2rem; align-items: center; }
+        .navbar-nav a { color: white; text-decoration: none; padding: 0.5rem 1rem; border-radius: 6px; transition: background 0.2s; }
+        .navbar-nav a:hover, .navbar-nav a.active { background: rgba(255,255,255,0.2); }
+        .btn-primary {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ff8e53 100%);
+            color: white; padding: 0.75rem 1.75rem; border: none; border-radius: 12px;
+            cursor: pointer; font-weight: 600; text-decoration: none; display: inline-block;
+            box-shadow: 0 4px 15px rgba(255, 107, 107, 0.4);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(255, 107, 107, 0.5);
+        }
+        .container { max-width: 1400px; margin: 0 auto; padding: 2rem; }
+        .page-header { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 2rem; }
+        .page-header h1 { font-size: 1.75rem; color: #2d3748; }
+        .kpi-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 1.5rem; margin-bottom: 2rem;
+        }
+        .kpi-card {
+            background: white; padding: 1.75rem; border-radius: 20px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+            display: flex; align-items: center; gap: 1.25rem;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            border: 1px solid rgba(255,255,255,0.5);
+        }
+        .kpi-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 35px rgba(245, 87, 108, 0.2);
+        }
+        .kpi-icon {
+            width: 60px; height: 60px; border-radius: 15px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.75rem; box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        .kpi-icon.blue { background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); color: white; }
+        .kpi-icon.green { background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); color: white; }
+        .kpi-icon.orange { background: linear-gradient(135deg, #ff6b6b 0%, #ff8e53 100%); color: white; }
+        .kpi-icon.teal { background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%); color: #2d3748; }
+        .kpi-content { flex: 1; }
+        .kpi-value { font-size: 2rem; font-weight: 700; color: #2d3748; }
+        .kpi-label { font-size: 0.9rem; color: #718096; margin-top: 0.25rem; }
+        .section {
+            background: white; border-radius: 20px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.1); padding: 2rem;
+            margin-bottom: 2rem; border: 1px solid rgba(255,255,255,0.5);
+        }
+        .section-header {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 1.5rem;
+        }
+        .section-title {
+            font-size: 1.25rem; font-weight: 700; color: #2d3748;
+            display: flex; align-items: center; gap: 0.5rem;
+        }
+        table { width: 100%; border-collapse: collapse; }
+        th {
+            text-align: left; padding: 1rem; font-weight: 600; color: #4a5568;
+            border-bottom: 2px solid #e2e8f0; font-size: 0.875rem; text-transform: uppercase;
+        }
+        td { padding: 1rem; border-bottom: 1px solid #e2e8f0; }
+        tr:hover { background: #f7fafc; }
+        tr.agent-row:hover { background: rgba(255, 107, 107, 0.1); }
+        .badge {
+            padding: 0.25rem 0.75rem; border-radius: 12px;
+            font-size: 0.75rem; font-weight: 500;
+        }
+        .badge.active { background: #e8f5e9; color: #388e3c; }
+        .progress-bar {
+            width: 100%; height: 8px; background: #e2e8f0;
+            border-radius: 4px; overflow: hidden; margin-top: 0.5rem;
+        }
+        .progress-fill {
+            height: 100%; background: #4CAF50; transition: width 0.3s;
+        }
+        .progress-fill.low { background: #f44336; }
+        .action-buttons { display: flex; gap: 0.5rem; }
+        .btn-icon {
+            background: none; border: 1px solid #e2e8f0; padding: 0.5rem;
+            border-radius: 6px; cursor: pointer; color: #718096;
+            transition: all 0.2s;
+        }
+        .btn-icon:hover { background: #f7fafc; color: #2d3748; }
+        .loading { text-align: center; padding: 2rem; color: #718096; }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="navbar-brand">
+            <span>👥</span>
+            <span>Multi-Agent Platform</span>
+        </div>
+        <div class="navbar-nav">
+            <a href="#" class="active">Dashboard</a>
+            <a href="/nettechltdai/templates">🎨 Templates</a>
+            <a href="/nettechltdai/tools">🔧 Tools</a>
+            <a href="/nettechltdai/telephony">📞 Telephony</a>
+            <a href="/nettechltdai" class="btn-primary">+ Create Agent</a>
+        </div>
+    </nav>
+    
+    <div class="container">
+        <div class="page-header">
+            <span>🤖</span>
+            <h1>Agent Dashboard</h1>
+        </div>
+        
+        <div class="kpi-grid" id="kpiCards">
+            <div class="kpi-card">
+                <div class="kpi-icon blue">🤖</div>
+                <div class="kpi-content">
+                    <div class="kpi-value" id="totalAgents">-</div>
+                    <div class="kpi-label">Total Agents</div>
+                </div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-icon green">📞</div>
+                <div class="kpi-content">
+                    <div class="kpi-value" id="totalCalls">-</div>
+                    <div class="kpi-label">Total Calls</div>
+                </div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-icon teal">😊</div>
+                <div class="kpi-content">
+                    <div class="kpi-value" id="satisfiedCalls">-</div>
+                    <div class="kpi-label">Satisfied Calls</div>
+                </div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-icon orange">⏱️</div>
+                <div class="kpi-content">
+                    <div class="kpi-value" id="avgDuration">-</div>
+                    <div class="kpi-label">Avg Duration</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="section">
+            <div class="section-header">
+                <div class="section-title">
+                    <span>📋</span>
+                    <span>Your Agents</span>
+                </div>
+            </div>
+            <div id="agentsTable">
+                <div class="loading">Loading agents...</div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        const API_BASE = window.location.origin + '/nettechltdai';
+        let refreshInterval = null;
+        
+        async function loadDashboard() {
+            try {
+                console.log('📊 Loading dashboard...');
+                
+                const statsRes = await fetch(`${API_BASE}/api/dashboard/stats`);
+                if (!statsRes.ok) {
+                    throw new Error(`Stats API error: ${statsRes.status}`);
+                }
+                const stats = await statsRes.json();
+                console.log('📊 Stats loaded:', stats);
+                
+                document.getElementById('totalAgents').textContent = stats.total_agents || 0;
+                document.getElementById('totalCalls').textContent = (stats.total_calls || 0) + (stats.total_chats || 0);
+                document.getElementById('satisfiedCalls').textContent = stats.satisfied_calls || 0;
+                document.getElementById('avgDuration').textContent = (stats.avg_duration_seconds || 0) + 's';
+                
+                console.log('📋 Loading agents...');
+                const agentsRes = await fetch(`${API_BASE}/api/agents?include_stats=true`);
+                if (!agentsRes.ok) {
+                    throw new Error(`Agents API error: ${agentsRes.status}`);
+                }
+                const agents = await agentsRes.json();
+                console.log('📋 Agents loaded:', agents.length, 'agents');
+                
+                renderAgentsTable(agents);
+            } catch (error) {
+                console.error('❌ Error loading dashboard:', error);
+                document.getElementById('agentsTable').innerHTML = `<div class="loading">Error loading dashboard: ${error.message}</div>`;
+            }
+        }
+        
+        function renderAgentsTable(agents) {
+            console.log('🎨 Rendering agents table with', agents.length, 'agents');
+            
+            if (!agents || agents.length === 0) {
+                document.getElementById('agentsTable').innerHTML = `
+                    <div class="loading">
+                        <p>No agents yet.</p>
+                        <a href="/nettechltdai" class="btn-primary" style="margin-top: 1rem; display: inline-block;">Create Your First Agent</a>
+                    </div>
+                `;
+                return;
+            }
+            
+            const html = `
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Agent Name</th>
+                            <th>Company</th>
+                            <th>Phone Number</th>
+                            <th>Calls</th>
+                            <th>Chats</th>
+                            <th>Satisfaction</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${agents.map(agent => {
+                            const stats = agent.stats || {};
+                            const totalInteractions = (stats.total_calls || 0) + (stats.total_chats || 0);
+                            const satisfaction = stats.avg_satisfaction || 0;
+                            const satisfactionPercent = satisfaction ? ((satisfaction / 5) * 100).toFixed(0) : 0;
+                            
+                            return `
+                                <tr class="agent-row" data-agent-id="${agent.id}" style="cursor: pointer; transition: background 0.2s;">
+                                    <td><strong>${agent.agent_name}</strong></td>
+                                    <td>${agent.company_name || 'N/A'}</td>
+                                    <td>${agent.phone_number ? `<span style="font-family: monospace; color: #48bb78; font-weight: 600;">${agent.phone_number}</span>` : '<span style="color: #a0aec0;">Not assigned</span>'}</td>
+                                    <td>${stats.total_calls || 0}</td>
+                                    <td>${stats.total_chats || 0}</td>
+                                    <td>
+                                        <div style="display: flex; align-items: center; gap: 0.5rem;">
+                                            <span>${satisfaction ? satisfaction.toFixed(1) : 'N/A'}</span>
+                                            <div class="progress-bar">
+                                                <div class="progress-fill" style="width: ${satisfactionPercent}%;"></div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td><span class="badge ${agent.is_active ? 'active' : ''}">${agent.is_active ? 'Active' : 'Inactive'}</span></td>
+                                    <td>
+                                        <div class="action-buttons" onclick="event.stopPropagation();">
+                                            <a href="/nettechltdai/agent/${agent.id}" class="btn-icon" title="View Analytics">📊</a>
+                                            <a href="/nettechltdai/${agent.agent_slug}" target="_blank" class="btn-icon" title="Test Widget">🔗</a>
+                                        </div>
+                                    </td>
+                                </tr>
+                            `;
+                        }).join('')}
+                    </tbody>
+                </table>
+            `;
+            
+            document.getElementById('agentsTable').innerHTML = html;
+        }
+        
+        function startAutoRefresh() {
+            if (refreshInterval) clearInterval(refreshInterval);
+            refreshInterval = setInterval(() => {
+                console.log('🔄 Auto-refreshing dashboard...');
+                loadDashboard();
+            }, 2500); // 2.5 seconds
+        }
+        
+        function stopAutoRefresh() {
+            if (refreshInterval) {
+                clearInterval(refreshInterval);
+                refreshInterval = null;
+            }
+        }
+        
+        // Make rows clickable to edit
+        document.addEventListener('click', (e) => {
+            const row = e.target.closest('.agent-row');
+            if (row) {
+                const agentId = row.dataset.agentId;
+                window.location.href = `/nettechltdai/edit/${agentId}`;
+            }
+        });
+        
+        loadDashboard();
+        startAutoRefresh();
+        
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) {
+                stopAutoRefresh();
+            } else {
+                startAutoRefresh();
+                loadDashboard();
+            }
+        });
+    </script>
+</body>
+</html>
+
+
+
